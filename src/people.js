@@ -17,7 +17,8 @@ export class Kit {
 export function tinted(opt = {}) { // il colore dell'istanza tocca solo i vestiti, non pelle e capelli
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, ...opt }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.xyz=color.xyz*mix(vec3(1.),instanceColor.xyz,uv.x);\n#endif'); }; return m;
 }
-const lathe = (pts, seg = 12) => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), seg), ball = (a = 12, b = 9) => new THREE.SphereGeometry(1, a, b), W = [1, 1, 1];
+let fine = 1; // sui telefoni le figure hanno meno facce
+const lathe = (pts, seg = 12) => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), Math.round(seg * fine)), ball = (a = 12, b = 9) => new THREE.SphereGeometry(1, Math.max(5, Math.round(a * fine)), Math.max(3, Math.round(b * fine))), W = [1, 1, 1];
 
 // Misure per un adulto di 1,74 m; la figura guarda verso +x
 const TYPES = [
@@ -56,10 +57,10 @@ const shin = () => { const K = new Kit(); K.add(ball(8, 6), W, { k: [.056, .056,
 const COAT = ['#2f4358', '#7c2b28', '#cfc2a8', '#3d4b3c', '#a8773a', '#27282d', '#6f757c', '#8f4f5b', '#d9d5ca', '#4d3b56', '#1f4f52', '#b5563a'], LEG = ['#262a33', '#33415a', '#4b4036', '#1d1e22', '#6d665a', '#55606e'];
 export class People {
   constructor(scene, route, stops, low) {
-    const PZ = low ? 45 : 90, N = (low ? 150 : 280) + PZ, max = this.max = low ? 60 : 130; this.N = N; this.far = low ? 110 : 170;
+    const PZ = low ? 45 : 90, N = (low ? 150 : 280) + PZ, max = this.max = low ? 46 : 130; this.N = N; this.far = low ? 85 : 170; fine = low ? .65 : 1;
     const mat = tinted(), I = (g, n, m = mat) => { const q = new THREE.InstancedMesh(g, m, n); q.frustumCulled = false; q.castShadow = true; q.setColorAt(0, new THREE.Color()); scene.add(q); return q; };
     this.body = TYPES.map(t => I(torso(t), Math.ceil(max / 2))); this.arms = I(arm(), max * 2); this.thigh = I(thigh(), max * 2); this.shin = I(shin(), max * 2);
-    this.route = route; this.p = [];
+    if (low) for (const q of [this.arms, this.shin]) q.castShadow = false; this.route = route; this.p = [];
     for (let i = 0; i < N; i++) {
       const look = { t: Math.floor(rnd(i, 21) * 6), c: new THREE.Color(COAT[Math.floor(rnd(i, 22) * COAT.length)]), g: new THREE.Color(LEG[Math.floor(rnd(i, 23) * LEG.length)]), h: .93 + .13 * rnd(i, 8), f: rnd(i, 9) * 6 };
       if (i >= N - PZ) { const g = Math.floor(i / 3); let e = -4 + 82 * rnd(g, 2), n = -92 + 76 * rnd(g, 4); if (i % 5 === 0) { e = -4 + 22 * rnd(i, 2); n = 8 + 40 * rnd(i, 4); } if (n > -44 && n < 40 && e > 15) n = -48 - 40 * rnd(i, 5); if (Math.hypot(e - 5, n + 4) < 9) e -= 13; const walk = rnd(g, 6) > .45; this.p.push({ ...look, e: e + (i % 3) * .75, n: n + (i % 2) * .6, d: rnd(g, 8) * 6.28 + (walk ? 0 : (i % 3) * 2.1), v: walk ? .9 : 0, r: 6 + 10 * rnd(g, 3) }); continue; }
