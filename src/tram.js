@@ -8,6 +8,7 @@ export const LENGTH = 34.7;
 const SECT = [[0, 7.9], [8.2, 13.4], [13.7, 21], [21.3, 26.5], [26.8, 34.7]]; // distanze dalla testa
 const YEL = rgb('#eda90f'), GOLD = rgb('#b87d12'), DARK = rgb('#15191c'), GREY = rgb('#6e7477'), LIGHT = rgb('#fff7e0');
 
+const DOOR = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, emissive: '#6b5a34', emissiveIntensity: .7 });
 function section(len, head, glass, paint) {
   const g = new THREE.Group(), B = new Buf(), V = new Buf(), h = len / 2;
   // sezione trasversale: [z, y, materiale del tratto che segue]
@@ -24,6 +25,7 @@ function section(len, head, glass, paint) {
   end(h, 1); end(-h, -1);
   const doors = len > 7 ? (head ? [-1.9, 1] : [-1.9, 1.9]) : [0];
   for (const x of doors) for (const s of [-1, 1]) { B.box(x, .36, -s * 1.19, 1.42, 2.36, .06, 0, GOLD); V.box(x, .6, -s * 1.2, 1.24, 1.98, .07, 0, DARK); B.box(x, .36, -s * 1.215, .05, 2.36, .07, 0, GOLD); }
+  g.userData.open = [-1, 1].map(s => { const D = new Buf(); for (const x of doors) { D.box(x, .62, -s * 1.235, 1.2, 1.94, .04, 0, rgb('#e9dcb9')); D.box(x, .62, -s * 1.262, .05, 1.94, .03, 0, rgb('#b8902c')); for (const k of [-.86, .86]) D.box(x + k, .5, -s * 1.27, .56, 2.12, .05, 0, rgb('#4a4f50')); } const m = D.mesh(DOOR, { cast: false }); m.visible = false; g.add(m); return m; }); // [destra, sinistra]
   for (let x = -h + .1; x < h - (head ? 2 : 0); x += 1.9) for (const s of [-1, 1]) B.box(x, 1.02, -s * 1.19, .12, 1.7, .05, 0, DARK);
   B.box(0, 3.3, 0, len * .62, .24, 1.5, 0, GREY); for (const x of [-h * .55, h * .5]) for (const s of [-.72, .72]) B.box(x, .05, s, 1.5, .5, .14, 0, rgb('#222'));
   if (head) { const lx = h + .01; for (const s of [-1, 1]) { B.box(lx - .02, .78, s * .62, .08, .14, .34, 0, LIGHT); B.box(lx - .02, .6, s * .62, .07, .07, .34, 0, rgb('#a11414')); } B.box(lx + .05, .34, 0, .25, .2, 1.5, 0, DARK); }
@@ -41,6 +43,7 @@ export class TramBody {
     const put = (o, a, b, dy, flip) => { const p = path.at(front - dir * a), q = path.at(front - dir * b), yp = y(front - dir * a), yq = y(front - dir * b), L = Math.hypot(p.e - q.e, p.n - q.n) || 1; o.position.set((p.e + q.e) / 2, (yp + yq) / 2 + dy, -(p.n + q.n) / 2); o.rotation.set(0, Math.atan2(p.n - q.n, p.e - q.e), Math.atan2(yp - yq, L), 'YXZ'); if (flip) { o.rotation.y += Math.PI; o.rotation.z *= -1; } };
     SECT.forEach(([a, b], i) => put(this.s[i], a, b, 0, i === 4)); for (let i = 0; i < 4; i++) put(this.bel[i], SECT[i][1] - .15, SECT[i + 1][0] + .15, 1.75);
   }
+  doors(side) { this.s.forEach((g, i) => g.userData.open.forEach((m, k) => { m.visible = side === (k ? 1 : -1) * (i === 4 ? -1 : 1); })); } // 1 sinistra, -1 destra, 0 chiuse
   night(v) { this.glass.emissiveIntensity = v * .55; }
   set visible(v) { for (const o of [...this.s, ...this.bel]) o.visible = v; }
 }

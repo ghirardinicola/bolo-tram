@@ -22,19 +22,27 @@
       <label><input type="radio" name="from" value="stalingrado"><span>Via Stalingrado</span></label>
     </fieldset>
     <fieldset id="times"><legend>Luce</legend>
+      <label><input type="radio" name="time" value="ora" checked><span>Adesso</span></label>
       <label><input type="radio" name="time" value="mattina"><span>Mattina</span></label>
-      <label><input type="radio" name="time" value="pomeriggio" checked><span>Pomeriggio</span></label>
+      <label><input type="radio" name="time" value="pomeriggio"><span>Pomeriggio</span></label>
       <label><input type="radio" name="time" value="tramonto"><span>Tramonto</span></label>
       <label><input type="radio" name="time" value="notte"><span>Notte</span></label>
     </fieldset>
+    <fieldset id="sky"><legend>Meteo</legend>
+      <label><input type="radio" name="sky" value="reale" checked><span>Reale</span></label>
+      <label><input type="radio" name="sky" value="sereno"><span>Sereno</span></label>
+      <label><input type="radio" name="sky" value="pioggia"><span>Pioggia</span></label>
+    </fieldset>
+    <p id="now" role="status"></p>
     <div class="go"><button id="drive" class="main" disabled>Preparo la città…</button><button id="ride" disabled>Guarda il viaggio</button></div>
     <progress id="load" max="100" value="2"></progress>
-    <small id="keys">Tastiera: frecce su e giù per la leva, spazio emergenza, P porte, B campana, V vista, A automatica.</small>
-    <small>Edifici, portici e binari: © OpenStreetMap, tramite Overture Maps. Foto delle facciate: Wikimedia Commons, <a href="https://github.com/ghirardinicola/bolo-tram/blob/main/facades/CREDITS.md" target="_blank" rel="noopener">autori e licenze</a>.</small>
+    <small id="keys">Tastiera: frecce su e giù per la leva, spazio emergenza, P porte, B campana, V vista, A automatica. Trascina per guardarti intorno.</small>
+    <small>Edifici, portici e binari: © OpenStreetMap, tramite Overture Maps. Foto delle facciate: Wikimedia Commons, <a href="https://github.com/ghirardinicola/bolo-tram/blob/main/facades/CREDITS.md" target="_blank" rel="noopener">autori e licenze</a>. Meteo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</small>
   </div>
 </section>
 
 <div id="hud" hidden>
+  <div id="sidebox" hidden><span id="sidelab"></span></div>
   <div id="line"><div><span id="nextlab">Prossima fermata</span><strong id="next"></strong></div><div class="num"><b id="dist"></b><span id="clock"></span></div><i id="bar"></i></div>
   <div id="poi" role="status"></div>
   <div id="msg" role="status"></div>
