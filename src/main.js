@@ -97,10 +97,15 @@ function newGame(auto) {
   const short = document.querySelector('[name=from]:checked').value === 'indipendenza'; world.stops = short ? [world.mouth, ...world.all.filter(s => s.s > world.mouth.s)] : world.all;
   const stops = world.stops, front = stops[0].s + HALF; let t = 0; const due = stops.map((s, i) => { if (i) { let a = stops[i - 1].s; for (; a < s.s; a += 5) t += 5 / (limitAt(a + HALF) / 3.6 * .84); t += 19; } return Math.round(t); });
   G = { m: new Motion(front), from: front, i: short ? 1 : 0, t: 0, auto, open: !short, openT: 0, due, res: [], over: 0, hard: 0, poi: 0, said: -1, done: false, doorAnim: 1, bell: [], cross: null, nextCross: front + 45, tip: 9 };
-  G.m.locked = !short; for (const p of POI) if (p[0] < front + 2) G.poi++; setNotch(-4); $('auto').setAttribute('aria-pressed', auto); message(auto ? 'Il tram parte da solo: goditi la città' : short ? 'Porta la leva in avanti per partire' : 'Chiudi le porte, poi porta la leva in avanti', 5); poi(POI[Math.max(0, G.poi - 1)]);
+  G.m.locked = !short; for (const p of POI) if (p[0] < front + 2) G.poi++; setNotch(-4); $('auto').setAttribute('aria-pressed', auto); message(auto ? 'Il tram parte da solo: goditi la città' : short ? 'Alza la leva della marcia per partire' : 'Chiudi le porte, poi alza la leva della marcia', 5); poi(POI[Math.max(0, G.poi - 1)]);
 }
 const next = () => world.stops[G.i + (G.open ? 1 : 0)] || world.stops[world.stops.length - 1];
-function setNotch(n) { n = Math.max(NOTCH_MIN, Math.min(NOTCH_MAX, n)); if (G) G.m.notch = n; const f = (NOTCH_MAX - n) / (NOTCH_MAX - NOTCH_MIN); $('knob').style.top = `calc(${16}px + ${f} * (100% - 32px))`; $('lever').setAttribute('aria-valuenow', n); [...$('marks').children].forEach(e => e.classList.toggle('now', +e.dataset.n === n)); }
+// Due leve, una sola attiva alla volta: muovere il freno riporta la marcia a zero, e viceversa.
+const LV = { pow: { n: 4, at: k => 1 - k / 4, name: k => k ? 'P' + k : 'N' }, brk: { n: 5, at: k => k / 5, name: k => k === 5 ? 'EM' : k ? 'F' + k : '0' } };
+function setNotch(n) {
+  n = Math.max(NOTCH_MIN, Math.min(NOTCH_MAX, n)); if (G) G.m.notch = n;
+  for (const id in LV) { const v = Math.max(0, id === 'pow' ? n : -n), L = $(id); L.querySelector('.knob').style.top = `calc(var(--a) + ${LV[id].at(v)} * (100% - var(--a) - var(--z)))`; L.setAttribute('aria-valuenow', v); L.setAttribute('aria-valuetext', LV[id].name(v)); [...L.querySelector('.slot').children].forEach((e, k) => e.classList.toggle('now', k === v)); }
+}
 let tipped = false, msgT = 0, poiT = 0; function message(t, s = 3) { $('msg').textContent = t; $('msg').classList.add('on'); msgT = s; } function poi(p) { $('poi').replaceChildren(Object.assign(document.createElement('b'), { textContent: p[1] }), p[2]); $('poi').classList.add('on'); poiT = 8; }
 
 function toggleDoors() {
@@ -148,20 +153,21 @@ function crossing() {
 function ring() { sound.bell(); const c = G?.cross; if (!c || c.done) return; c.done = true; G.bell.push(1); c.p.to = c.home; c.p.sp = 3.4; message('Il pedone si sposta', 2); $('bell').classList.remove('hot'); }
 
 function hud(dt) {
-  const m = G.m, n = next(), d = Math.max(0, n.s + HALF - m.s), kmh = Math.round(m.v * 3.6), lim = limitAt(m.s); $('kmh').textContent = kmh; $('lim').textContent = lim; $('speed').classList.toggle('over', kmh > lim + 3); $('next').textContent = n.name; $('nextlab').textContent = n.end ? 'Capolinea' : 'Prossima fermata'; $('dist').textContent = d > 100 ? Math.round(d / 10) * 10 + ' m' : d.toFixed(d < 10 ? 1 : 0).replace('.', ',') + ' m';
-  const late = Math.round(G.t - G.due[Math.min(G.i + (G.open ? 1 : 0), G.due.length - 1)]); $('clock').textContent = late > 5 ? `ritardo ${late} s` : `tra ${Math.max(0, -late)} s`; $('bar').style.width = (m.s - G.from) / (world.end - G.from) * 100 + '%'; $('doors').textContent = G.open ? 'Chiudi porte' : 'Apri porte'; $('doors').classList.toggle('hot', (G.open && G.openT > 4) || (!G.open && m.v === 0 && Math.abs(d) < 8));
-  if ((msgT -= dt) < 0) $('msg').classList.remove('on'); if ((poiT -= dt) < 0) $('poi').classList.remove('on'); if (view === 'cabina') world.cab.screen(kmh, lim, n.name, $('dist').textContent, m.notch);
+  const m = G.m, n = next(), d = Math.max(0, n.s + HALF - m.s), kmh = Math.round(m.v * 3.6), lim = limitAt(m.s); $('kmh').textContent = kmh; $('lim').textContent = lim; $('speed').classList.toggle('over', kmh > lim + 3); $('next').textContent = n.name; $('nextlab').textContent = n.end ? 'Capolinea' : 'Prossima fermata'; $('dist').parentNode.classList.toggle('near', d < 60 && !G.open); $('dist').textContent = d > 100 ? Math.round(d / 10) * 10 + ' m' : d.toFixed(d < 10 ? 1 : 0).replace('.', ',') + ' m';
+  const late = Math.round(G.t - G.due[Math.min(G.i + (G.open ? 1 : 0), G.due.length - 1)]); $('clocklab').textContent = late > 0 ? 'In ritardo' : 'Tempo'; $('time').classList.toggle('late', late > 5); $('clock').textContent = Math.abs(late) + ' s'; $('bar').style.width = (m.s - G.from) / (world.end - G.from) * 100 + '%'; $('doors').textContent = G.open ? 'Chiudi porte' : 'Apri porte'; $('doors').classList.toggle('hot', (G.open && G.openT > 4) || (!G.open && m.v === 0 && Math.abs(d) < 8));
+  if ((msgT -= dt) < 0) $('msg').classList.remove('on'); if ((poiT -= dt) < 0) $('poi').classList.remove('on');
 }
 
 // ------------------------------------------------------------ camera
+let deskH = 212; // il banco copre il fondo dello schermo: l'orizzonte sale della metà
 const V = (e, y, n) => new THREE.Vector3(e, y, -n);
 const TITLE = { p: V(15, 1.75, 24), t: V(6, 9, -40) }, FLY = [[0, V(8, 3, 98), V(5, 5, 0)], [4.5, V(6.5, 3.6, 46), V(5, 6.4, -4)], [9, V(-3, 2.6, 12), V(7, 7.4, -12)], [16, V(-9, 3.4, -24), V(34, 17, -112)], [24, V(18, 9, -50), V(46, 22, -112)], [34, V(64, 7, -62), V(-4, 14, -38)], [44, V(30, 3, -44), V(4, 8, -4)], [54, V(17, 1.9, 20), V(5, 8, -12)]];
 function camPath(t) { t = Math.min(t, 53.9); let i = 0; while (FLY[i + 1][0] < t) i++; const a = FLY[i], b = FLY[i + 1], k = (t - a[0]) / (b[0] - a[0]), f = k * k * (3 - 2 * k); camera.position.lerpVectors(a[1], b[1], f); camera.lookAt(new THREE.Vector3().lerpVectors(a[2], b[2], f)); }
 function placeCamera(t) {
-  const P = camera.aspect < 1; camera.fov = P ? 74 : 60;
+  const P = camera.aspect < 1; camera.fov = P ? 74 : 60; camera.clearViewOffset();
   if (mode === 'title') { const a = Math.sin(t * .00012) * 3; camera.position.copy(TITLE.p).add(new THREE.Vector3(a, 0, 0)); camera.lookAt(TITLE.t); camera.updateProjectionMatrix(); return; }
   if (mode === 'finale') { camPath(flyT); camera.updateProjectionMatrix(); return; }
-  const s = G.m.s, r = world.route, cab = view === 'cabina'; world.cab.g.visible = cab; world.tram.s[0].visible = !cab; for (const b of world.tram.bel) b.visible = !cab;
+  camera.setViewOffset(innerWidth, innerHeight, 0, deskH * .45, innerWidth, innerHeight); const s = G.m.s, r = world.route, cab = view === 'cabina'; world.cab.g.visible = cab; world.tram.s[0].visible = !cab; for (const b of world.tram.bel) b.visible = !cab;
   if (cab || view === 'finestrino') { const g = cab ? world.cab.g : world.tram.s[2], off = cab ? new THREE.Vector3(-1.05, 2.16, 0) : new THREE.Vector3(.4, 2.0, -1.3), yaw = cab ? 0 : 1.05; if (!cab) { camera.fov = P ? 78 : 64; } camera.position.copy(off).applyEuler(g.rotation).add(g.position); camera.rotation.set(look.y - (cab ? .035 : 0) + g.rotation.z * (cab ? 1 : 0), g.rotation.y - Math.PI / 2 + yaw + look.x, 0, 'YXZ'); if (cab) { camera.position.y += Math.sin(s * 1.9) * .004 * Math.min(1, G.m.v / 8); } }
   else { const hi = view !== 'inseguimento', back = hi ? 62 : 47, c = r.at(s - 16), b = r.at(s - back), h = Math.atan2(c.n - b.n, c.e - b.e) + look.x, R = hi ? 48 : 30, y = (hi ? 38 : 6.5) * (1 + look.y * -1.2); camera.position.set(c.e - Math.cos(h) * R, Math.max(1.5, y) + hump(s - 16), -(c.n - Math.sin(h) * R)); camera.lookAt(c.e, hump(s - 16) + (hi ? 2 : 3.6), -c.n); }
   camera.updateProjectionMatrix();
@@ -176,7 +182,7 @@ const side = { cam: new THREE.PerspectiveCamera(60, 1, .1, 6000), rt: null, on: 
 function sideView() {
   const st = G && world.stops[G.i], wide = innerWidth > innerHeight * 1.15, near = st && (G.open || Math.abs(st.s + HALF - G.m.s) < 42), on = mode === 'game' && view === 'cabina' && (wide || near);
   if (on !== side.on || (on && side.wide !== wide)) { side.on = on; side.wide = wide; side.box = null; $('sidebox').hidden = !on; $('hud').classList.toggle('side', on && wide); } if (!on) return;
-  if (!side.box) { const w = Math.round(wide ? Math.min(innerWidth * .25, 380) : innerWidth * .46), h = Math.round(wide ? Math.min(w * 1.05, innerHeight - 190) : w * 1.1), x = 14, y = wide ? 12 : innerHeight - h - 190; side.box = [x, y, w, h]; $('hud').style.setProperty('--sw', w + 'px'); Object.assign($('sidebox').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  if (!side.box) { const w = Math.round(wide ? Math.min(innerWidth * .25, 380) : innerWidth * .46), h = Math.round(wide ? Math.min(w * 1.05, innerHeight - deskH - 32) : w * 1.1), x = 14, y = wide ? 12 : innerHeight - h - deskH - 18; side.box = [x, y, w, h]; $('hud').style.setProperty('--sw', w + 'px'); Object.assign($('sidebox').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
     const r = Math.min(ratio, 1.5); side.rt?.dispose(); side.rt = new THREE.WebGLRenderTarget(w * r, h * r, { type: THREE.HalfFloatType, samples: low ? 0 : 4 }); flat.m.map = side.rt.texture; flat.m.needsUpdate = true; side.cam.aspect = w / h; side.cam.updateProjectionMatrix(); side.n = 0; }
   if (side.n++ % side.every === 0) {
     const g = world.cab.g, said = G.poi ? POI[G.poi - 1][2] : ''; side.k = near ? st.side || -1 : said.startsWith('A destra') ? -1 : 1; const k = side.k, c = side.cam, back = near && G.m.v < 6;
@@ -201,18 +207,20 @@ function step(dt, t) {
   acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
 }
 let paused = false, fixed = false;
-function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; if (!$('hud').hidden) deskH = $('desk').offsetHeight; camera.updateProjectionMatrix(); }
 
 // ------------------------------------------------------------ comandi
 function bind() {
-  const L = $('lever'), names = { 4: 'P4', 3: 'P3', 2: 'P2', 1: 'P1', 0: 'N', '-1': 'F1', '-2': 'F2', '-3': 'F3', '-4': 'F4', '-5': 'EM' }; for (let n = NOTCH_MAX; n >= NOTCH_MIN; n--) { const i = Object.assign(document.createElement('i'), { textContent: names[n] }); i.dataset.n = n; i.style.top = (NOTCH_MAX - n) / (NOTCH_MAX - NOTCH_MIN) * 100 + '%'; $('marks').append(i); }
+  for (const id in LV) for (let k = 0; k <= LV[id].n; k++) { const i = Object.assign(document.createElement('i'), { textContent: LV[id].name(k) }); i.style.top = LV[id].at(k) * 100 + '%'; $(id).querySelector('.slot').append(i); }
   const manual = () => { if (G?.auto) { G.auto = false; $('auto').setAttribute('aria-pressed', false); message('Ora guidi tu', 2); } };
-  const drag = e => { const b = L.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientY - b.top - 16) / (b.height - 32))); manual(); setNotch(Math.round(NOTCH_MAX - f * (NOTCH_MAX - NOTCH_MIN))); };
-  L.addEventListener('pointerdown', e => { L.setPointerCapture(e.pointerId); drag(e); }); L.addEventListener('pointermove', e => { if (L.hasPointerCapture(e.pointerId)) drag(e); });
+  for (const id in LV) {
+    const L = $(id), drag = e => { const b = L.querySelector('.slot').getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)); manual(); const k = Math.round((id === 'pow' ? 1 - f : f) * LV[id].n); setNotch(id === 'pow' ? k : -k); };
+    L.addEventListener('pointerdown', e => { L.setPointerCapture(e.pointerId); drag(e); }); L.addEventListener('pointermove', e => { if (L.hasPointerCapture(e.pointerId)) drag(e); });
+  }
   let p = null; canvas.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointermove', e => { if (!p) return; tipped = true; look.x = Math.max(-2.6, Math.min(2.6, look.x + (e.clientX - p[0]) * .004)); look.y = Math.max(-.6, Math.min(.8, look.y + (e.clientY - p[1]) * .003)); p = [e.clientX, e.clientY]; }); const up = () => { p = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('dblclick', () => { look = { x: 0, y: 0 }; });
   const act = { doors: toggleDoors, bell: ring, cam: () => { view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]; look = { x: 0, y: 0 }; message('Vista: ' + view, 1.5); }, auto: () => { G.auto = !G.auto; $('auto').setAttribute('aria-pressed', G.auto); message(G.auto ? 'Guida automatica' : 'Ora guidi tu', 2); }, mute: () => { sound.muted = !sound.muted; $('mute').setAttribute('aria-pressed', sound.muted); $('mute').textContent = sound.muted ? 'Muto' : 'Audio'; } }; for (const k in act) $(k).addEventListener('click', act[k]);
   addEventListener('keydown', e => { if (mode !== 'game') return; const k = e.key.toLowerCase(), m = G.m; if (['arrowup', 'w'].includes(k)) { manual(); setNotch(m.notch + 1); } else if (['arrowdown', 's'].includes(k)) { manual(); setNotch(m.notch - 1); } else if (k === ' ') { if (e.target.tagName === 'BUTTON') return; manual(); setNotch(-5); } else if (k === 'p') act.doors(); else if (k === 'b') act.bell(); else if (k === 'v') act.cam(); else if (k === 'a') act.auto(); else if (k === 'm') act.mute(); else return; e.preventDefault(); });
-  const go = auto => { sound.start(); if (time === 'ora') setTime(time); mode = 'game'; view = 'cabina'; look = { x: 0, y: 0 }; $('start').hidden = true; $('end').hidden = true; $('hud').hidden = false; newGame(auto); };
+  const go = auto => { sound.start(); if (time === 'ora') setTime(time); mode = 'game'; view = 'cabina'; look = { x: 0, y: 0 }; $('start').hidden = true; $('end').hidden = true; $('hud').hidden = false; resize(); newGame(auto); };
   $('drive').onclick = () => go(false); $('ride').onclick = () => go(true); $('again').onclick = () => { mode = 'title'; G = null; world.cab.g.visible = false; world.tram.visible = false; $('end').hidden = true; $('start').hidden = false; }; $('look').onclick = () => { $('end').hidden = true; if (flyT > 50) flyT = 9; };
   $('times').addEventListener('change', e => setTime(e.target.value)); $('sky').addEventListener('change', e => { sky = e.target.value; setTime(time); }); addEventListener('resize', resize); const vis = world.tram; $('drive').addEventListener('click', () => { vis.visible = true; }); $('ride').addEventListener('click', () => { vis.visible = true; });
 }

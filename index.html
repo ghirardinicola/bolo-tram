@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>BoloTram</title>
-<meta name="claude:search" content="Simulatore di guida del tram di Bologna in 3D, in italiano. Si guida dalla cabina con una leva di marcia e freno, lungo via dell’Indipendenza, o da via Stalingrado, fino a Piazza Maggiore e alla Fontana del Nettuno, su binari e palazzi ricavati da dati reali. Fermate, porte, campana, punteggio e guida automatica. Simile ai simulatori di treno giapponesi come Densha de Go.">
+<meta name="claude:search" content="Simulatore di guida del tram di Bologna in 3D, in italiano. Si guida dalla cabina con due leve, marcia e freno, lungo via dell’Indipendenza, o da via Stalingrado, fino a Piazza Maggiore e alla Fontana del Nettuno, su binari e palazzi ricavati da dati reali. Fermate, porte, campana, punteggio e guida automatica. Simile ai simulatori di treno giapponesi come Densha de Go.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -36,19 +36,26 @@
     <p id="now" role="status"></p>
     <div class="go"><button id="drive" class="main" disabled>Preparo la città…</button><button id="ride" disabled>Guarda il viaggio</button></div>
     <progress id="load" max="100" value="2"></progress>
-    <small id="keys">Tastiera: frecce su e giù per la leva, spazio emergenza, P porte, B campana, V vista, A automatica. Trascina per guardarti intorno.</small>
+    <small id="keys">Tastiera: freccia su per la marcia, giù per il freno, spazio emergenza, P porte, B campana, V vista, A automatica. Trascina per guardarti intorno.</small>
     <small>Edifici, portici e binari: © OpenStreetMap, tramite Overture Maps. Foto delle facciate: Wikimedia Commons, <a href="https://github.com/ghirardinicola/bolo-tram/blob/main/facades/CREDITS.md" target="_blank" rel="noopener">autori e licenze</a>. Meteo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</small>
   </div>
 </section>
 
 <div id="hud" hidden>
   <div id="sidebox" hidden><span id="sidelab"></span></div>
-  <div id="line"><div><span id="nextlab">Prossima fermata</span><strong id="next"></strong></div><div class="num"><b id="dist"></b><span id="clock"></span></div><i id="bar"></i></div>
+  <div id="line"><div><span id="nextlab">Prossima fermata</span><strong id="next"></strong></div><i id="bar"></i></div>
   <div id="poi" role="status"></div>
   <div id="msg" role="status"></div>
-  <div id="speed"><b id="kmh">0</b><span>km/h</span><em id="lim">50</em></div>
-  <div id="lever" role="slider" aria-label="Leva di marcia e freno" aria-valuemin="-5" aria-valuemax="4" aria-valuenow="0" tabindex="0"><div id="marks"></div><div id="knob"></div></div>
-  <div id="btns"><button id="doors">Porte</button><button id="bell">Campana</button><button id="cam">Vista</button><button id="auto">Auto</button><button id="mute">Audio</button></div>
+  <div id="desk">
+    <div id="pow" class="lv" role="slider" aria-label="Leva di marcia" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" tabindex="0"><b>Marcia</b><div class="slot"></div><div class="knob"></div></div>
+    <div id="inst">
+      <div id="speed"><b id="kmh">0</b><span>km/h</span><em id="lim">50</em></div>
+      <div class="dial"><span>Alla fermata</span><b id="dist"></b></div>
+      <div class="dial" id="time"><span id="clocklab">Tempo</span><b id="clock"></b></div>
+    </div>
+    <div id="brk" class="lv" role="slider" aria-label="Leva del freno" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" tabindex="0"><b>Freno</b><div class="slot"></div><div class="knob"></div></div>
+    <div id="btns"><button id="doors">Porte</button><button id="bell">Campana</button><button id="cam">Vista</button><button id="auto">Auto</button><button id="mute">Audio</button></div>
+  </div>
 </div>
 
 <section id="end" hidden><div class="sheet"><h2 id="grade"></h2><p id="sum"></p><div id="rows"></div><div class="go"><button id="again" class="main">Rifai la corsa</button><button id="look">Resta in piazza</button></div></div></section>
