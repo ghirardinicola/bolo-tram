@@ -1,0 +1,192 @@
+import * as THREE from 'three';
+import { Buf, rgb, pairs } from './geo.js';
+import { BRIDGE, hump, groundAt, rnd } from './route.js';
+import { groundTexture, label } from './textures.js';
+
+// Gli intonaci di Bologna: rossi, aranci, ocra, gialli caldi
+const OLD = ['#cb8558', '#d6a067', '#bd7452', '#dcb576', '#cf9266', '#e3c48c', '#c47a58', '#d9a96c', '#c58458', '#e5cd9c', '#b0664a', '#d8b280'].map(c => rgb(c));
+const NEW = ['#c8a37e', '#b8795a', '#d5c3a4', '#a9654b', '#cdb08a', '#bf8f6c', '#d9cdb8', '#b5826a'].map(c => rgb(c));
+const OFF = ['#c9cbc8', '#b9b2a6', '#aeb4b5', '#c6b9a4'].map(c => rgb(c));
+const SHED = ['#cfc8ba', '#b9a48c', '#c2c2bd', '#a8785f'].map(c => rgb(c));
+const STONE = rgb('#d8ccb4'), WHITE = [1, 1, 1];
+const BAY = [3.3, 3.8, 3.4, 3, 4, 3.8];
+
+const scaleC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+
+// Portico: arcata vera davanti, parete di fondo con le vetrine, soffitto in ombra
+function arcade(B, a, b, y0, top, col, { depth = 3.9, inside = true, stone = false } = {}) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dn = (b[1] - a[1]) / L, nx = dn, nn = -dx;
+  const n = Math.max(1, Math.round(L / 3.9)), w = L / n, pw = Math.min(.42, w * .14), T = .55, half = w / 2 - pw, ys = top - 1.0 - Math.min(half, 1.55), rise = Math.min(half, 1.55), N = [nx, 0, -nn];
+  const P = (u, y, d = 0) => [a[0] + dx * u - nx * d, y0 + y, -(a[1] + dn * u - nn * d)];
+  const pl = B.plain, pc = stone ? STONE : col, dark = scaleC(col, .62), SEG = 7;
+  for (let k = 0; k < n; k++) {
+    const x = k * w, m = x + w / 2;
+    for (const [u0, u1] of [[x, x + pw], [x + w - pw, x + w]]) pl.quad(P(u0, 0), P(u1, 0), P(u1, top), P(u0, top), 0, 0, .1, 1, pc, N);
+    // capitelli e basi in arenaria
+    for (const [y, h] of [[0, .45], [ys - .28, .28]]) pl.box(...(() => { const q = P(x, 0, T / 2); return [q[0], y0 + y, -q[2]]; })(), pw * 2 + .1, h, T + .1, Math.atan2(dn, dx), STONE, .3);
+    let pu = m - half, py = ys;
+    for (let s = 1; s <= SEG; s++) {
+      const t = Math.PI * (1 - s / SEG), u = m + Math.cos(t) * half, y = ys + Math.sin(t) * rise;
+      pl.quad(P(pu, py), P(u, y), P(u, top), P(pu, top), 0, 0, .1, .4, col, N);
+      pl.quad(P(u, y), P(pu, py), P(pu, py, T), P(u, y, T), 0, 0, .1, .1, dark);
+      pu = u; py = y;
+    }
+    pl.quad(P(x + pw, 0, T), P(x + pw, 0), P(x + pw, ys), P(x + pw, ys, T), 0, 0, .1, 1, scaleC(pc, .8));
+    pl.quad(P(x + w - pw, 0), P(x + w - pw, 0, T), P(x + w - pw, ys, T), P(x + w - pw, ys), 0, 0, .1, 1, scaleC(pc, .8));
+  }
+  if (!inside) return;
+  const u = Math.max(1, Math.round(L / 4.2)) / 4;
+  B.shopOld.quad(P(0, 0, depth), P(L, 0, depth), P(L, top - .3, depth), P(0, top - .3, depth), rnd(a[0]) * 4 | 0, 0, (rnd(a[0]) * 4 | 0) + u, 1, scaleC(col, .8), N);
+  pl.quad(P(0, top - .25, depth), P(L, top - .25, depth), P(L, top - .25, 0), P(0, top - .25, 0), 0, 0, L / 4, 1, scaleC(rgb('#e9ddc4'), .6), [0, -1, 0]);
+}
+
+export function buildCity(scene, data, route, M) {
+  const chunks = new Map(), chunk = k => { if (!chunks.has(k)) { const o = {}; for (const m in M) o[m] = new Buf(); chunks.set(k, o); } return chunks.get(k); };
+  const fronts = []; // facciate sulla strada, per le insegne
+  for (const b of data.buildings) {
+    const ring = pairs(b.r), m = ring.length; let ce = 0, cn = 0; for (const q of ring) { ce += q[0] / m; cn += q[1] / m; }
+    const loc = route.locate(ce, cn), B = chunk(Math.floor(loc.s / 200) + (b.d > 70 ? 100 : 0)), h = b.h / 10, near = b.d < 45 || (ce > -130 && ce < 140 && cn > -200 && cn < 90);
+    const y0 = b.d < 22 ? groundAt(route, ...(() => { const q = route.at(loc.s, Math.sign(loc.lat) * 9); return [q.e, q.n]; })()) : 0, H = h + y0;
+    let area = 0; for (let i = 0; i < m; i++) { const a = ring[i], q = ring[(i + 1) % m]; area += (a[0] * q[1] - q[0] * a[1]) / 2; }
+    const t = b.t, tower = area < 110 && h > 24 && cn < 1040;
+    const pal = tower ? [WHITE] : t === 2 ? NEW : t === 3 ? OFF : t === 4 ? SHED : OLD, col = pal[b.c % pal.length];
+    if (tower) { towerBlock(B, ring, h, ce, cn, b); continue; }
+    const up = B['up' + t], bay = BAY[t], old = t === 0 || t === 1 || t === 5;
+    const gh = h < 7 ? 0 : old ? (b.p ? 5.3 : 4.6) : 4.1, fh = old ? (t === 1 ? 4.3 : 3.9) : t === 3 ? 3.5 : 3.15, corn = h > 7 ? (old ? .9 : .5) : .2;
+    const floors = Math.max(1, Math.round((h - gh - corn) / fh)), yTop = H - corn;
+    for (let i = 0; i < m; i++) {
+      const a = ring[i], q = ring[(i + 1) % m], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < .05) continue;
+      const nb = b.b[i] / 10; if (nb >= h - .3) continue;
+      const dx = (q[0] - a[0]) / L, dn = (q[1] - a[1]) / L, nx = dn, nn = -dx, N = [nx, 0, -nn];
+      const P = (u, y, d = 0) => [a[0] + dx * u + nx * d, y, -(a[1] + dn * u + nn * d)];
+      const wall = (buf, u0, u1, y, yy, U0, V0, U1, V1, c = col) => buf.quad(P(u0, y), P(u1, y), P(u1, yy), P(u0, yy), U0, V0, U1, V1, c, N);
+      if (nb > 0) { wall(B.plain, 0, L, nb + y0, H, 0, nb / 4, L / 4, H / 4, scaleC(col, .88)); continue; }
+      const bays = Math.round(L / bay), U = Math.floor(rnd(ce, i) * 4) / 4;
+      if (bays < 1) { wall(B.plain, 0, L, 0, H, 0, 0, L / 4, H / 4); continue; }
+      const port = b.p && b.p[i];
+      if (gh) {
+        if (port) { arcade(B, a, q, y0, gh, col, { stone: t === 1 }); }
+        else {
+          // chi svolta l'angolo trova il portico aperto anche di lato
+          const pr = b.p && b.p[(i + m - 1) % m], nx2 = b.p && b.p[(i + 1) % m], D = 3.9; let s0 = 0, s1 = L;
+          const A = u => [a[0] + dx * u, a[1] + dn * u];
+          if (pr && L > D + 1) { arcade(B, A(0), A(D), y0, gh, col, { inside: false }); s0 = D; }
+          if (nx2 && L > s0 + D + 1) { arcade(B, A(L - D), A(L), y0, gh, col, { inside: false }); s1 = L - D; }
+          const k = Math.max(1, Math.round((s1 - s0) / 4.2)) / 4;
+          if (near) wall(old ? B.shopOld : B.shopNew, s0, s1, y0, y0 + gh, U, 0, U + k, 1); else wall(up, s0, s1, y0, y0 + gh, U, 0, U + (s1 - s0) / bay / 4, .5);
+          if (y0 > .1) wall(B.plain, 0, L, 0, y0, 0, 0, L / 4, 1, STONE);
+        }
+      }
+      if (b.d < 24) { const mid = P(L / 2, 0); const f = route.locate(mid[0], -mid[2]); if (Math.abs(f.lat) < 24) fronts.push({ s: f.s, lat: f.lat, a, dx, dn, L, nx, nn, y: y0 + gh, port, y0 }); }
+      wall(up, 0, L, y0 + gh, yTop, U, gh ? 0 : 0, U + bays / 4, floors / 2);
+      if (b.d < 60 && h > 7) { // cornicione e marcapiano
+        const e = old ? .5 : .18, c1 = old ? scaleC(STONE, .95) : scaleC(col, .9);
+        const strip = (y, hh, e) => { B.plain.quad(P(-e * .5, y, e), P(L + e * .5, y, e), P(L + e * .5, y + hh, e), P(-e * .5, y + hh, e), 0, 0, L / 4, .1, c1, N); B.plain.quad(P(0, y, 0), P(L, y, 0), P(L, y, e), P(0, y, e), 0, 0, L / 4, .1, scaleC(c1, .5), [0, -1, 0]); B.plain.quad(P(-e * .5, y + hh, e), P(L + e * .5, y + hh, e), P(L, y + hh, 0), P(0, y + hh, 0), 0, 0, L / 4, .1, c1, [0, 1, 0]); };
+        strip(yTop, corn, e); if (gh) strip(y0 + gh - .12, .24, .12);
+        // balconi dei condomini
+        if (t === 2 && b.d < 32 && L > 9) for (let f = 1; f < floors; f++) for (let k = 1; k < bays; k += 3) {
+          const y = y0 + gh + f * (yTop - y0 - gh) / floors, c = P((k + .5) * L / bays, y, .6); B.plain.box(c[0], y - .1, -c[2], L / bays * 1.5, .16, 1.2, Math.atan2(dn, dx), STONE); B.plain.box(...(() => { const g = P((k + .5) * L / bays, y, 1.17); return [g[0], y, -g[2]]; })(), L / bays * 1.5, .95, .05, Math.atan2(dn, dx), scaleC(col, .8));
+        }
+        // balconcini nobili
+        if (old && b.d < 22 && L > 10 && rnd(ce, i + 5) > .45) { const k = (bays >> 1) + .5, g = P(k * L / bays, 0, .5); B.plain.box(g[0], y0 + gh + .1, -g[2], 2.6, .2, 1, Math.atan2(dn, dx), STONE); for (let r = -5; r <= 5; r++) { const z = P(k * L / bays + r * .24, 0, .95); B.plain.box(z[0], y0 + gh + .3, -z[2], .04, .85, .04, 0, rgb('#2c2a28')); } B.plain.box(...(() => { const z = P(k * L / bays, 0, .95); return [z[0], y0 + gh + 1.12, -z[2]]; })(), 2.6, .06, .08, Math.atan2(dn, dx), rgb('#2c2a28')); }
+      } else wall(B.plain, 0, L, yTop, H, 0, 0, L / 4, .2, STONE);
+    }
+    const tile = old || t === 2, rb = tile ? B.roof : B.plain, rc = tile ? WHITE : rgb('#8d8a84');
+    const holes = (b.o || []).map(pairs);
+    if (b.i && !holes.length) {
+      const ins = b.i.map(pairs), nr = ring.length, z = b.z / 10;
+      rb.flat(ring, ins, 0, rc, .4, k => k < nr ? H : H + z);
+      for (const q of ins) rb.flat(q, [], H + z, rc, .4);
+      if (near && old) for (let k = 0; k < 2 + area / 250 && k < 6; k++) { const q = ring[(k * 3 + b.c) % m], u = .35 + .4 * rnd(k, b.c), e = q[0] + (ce - q[0]) * u, n = q[1] + (cn - q[1]) * u; B.plain.box(e, H, n, .9, z * .8 + 1.3, .7, rnd(k) * 3, scaleC(col, .8)); B.roof.box(e, H + z * .8 + 1.3, n, 1.15, .15, .95, rnd(k) * 3, WHITE); }
+    } else rb.flat(ring, holes, H, rc, .4);
+  }
+  // quinta lontana
+  const F = { up0: new Buf(), up2: new Buf(), roof: new Buf() };
+  for (const r of data.far) {
+    const ring = pairs(r.slice(3)), h = r[0] / 10, o = r[2] === 0 || r[2] === 1 || r[2] === 5, buf = o ? F.up0 : F.up2, col = (o ? OLD : NEW)[r[1] % 8];
+    for (let i = 0; i < ring.length; i++) { const a = ring[i], q = ring[(i + 1) % ring.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]); buf.quad([a[0], 0, -a[1]], [q[0], 0, -q[1]], [q[0], h, -q[1]], [a[0], h, -a[1]], 0, 0, Math.max(1, Math.round(L / 3.4)) / 4, Math.round(h / 3.6) / 2, col); }
+    F.roof.flat(ring, [], h, [1, 1, 1], .2);
+  }
+  for (const k in F) { const m = F[k].mesh(M[k], { cast: false, receive: false }); if (m) { m.frustumCulled = false; scene.add(m); } }
+
+  signs(scene, data.furniture.shops, fronts);
+  return { chunks, flush() { for (const [k, c] of chunks) for (const n in c) { const m = c[n].mesh(M[n], { cast: k < 100 }); if (m) scene.add(m); } } };
+}
+
+// Torri medievali: cortina di mattoni, feritoie, beccatelli e merli
+export function towerBlock(B, ring, h, e, n, b) {
+  const br = B.brick, c = [1, 1, 1];
+  br.prism(ring, 0, h, c, .3);
+  const grown = k => ring.map(q => [e + (q[0] - e) * k, n + (q[1] - n) * k]);
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], q = ring[(i + 1) % ring.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]), r = Math.atan2(q[1] - a[1], q[0] - a[0]); if (L < 2.5) continue;
+    const at = (u, d) => [a[0] + Math.cos(r) * u + Math.sin(r) * d, a[1] + Math.sin(r) * u - Math.cos(r) * d];
+    for (let y = 9; y < h - 5; y += 9) { const p = at(L / 2, 0); B.plain.box(p[0], y, p[1], .7, 1.6, .12, r, rgb('#2c211b')); }
+    for (let u = .5; u < L; u += 1.7) { const p = at(u, .1); br.box(p[0], h, p[1], .95, 1.5, .5, r, c); }
+  }
+  if (h > 55) { const k = Math.sqrt(2) * 3.6; B.roof.cyl(e, h, n, k, 0, 9, 4, [1, 1, 1], .4, false); }
+  br.prism(grown(1.06), h - .9, h, c, .3);
+}
+
+function signs(scene, shops, fronts) {
+  let last = {}, count = 0;
+  for (const [name, s, side] of shops) {
+    if (count > 110) break;
+    const f = fronts.filter(f => Math.sign(f.lat) === side && Math.abs(f.s - s) < f.L / 2 + 3 && f.L > 5).sort((a, b) => Math.abs(a.lat) - Math.abs(b.lat))[0]; if (!f) continue;
+    if (s - (last[side] ?? -99) < 6.5) continue; last[side] = s;
+    const u = Math.max(2.6, Math.min(f.L - 2.6, f.L / 2 + (s - f.s) * (side > 0 ? -1 : 1))), d = f.port ? -3.72 : .14, k = Math.floor(rnd(s) * 5), w = Math.min(4, 1.3 + name.length * .2);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, .62), new THREE.MeshStandardMaterial({ map: label(name, { bg: ['#22282b', '#7a2a22', '#efe6d2', '#24413a', '#2b3552'][k], fg: k === 2 ? '#3a2a20' : '#fff6e4', w: 64 * w | 0, h: 40, font: '600 27px "Barlow Condensed","Arial Narrow",sans-serif', pad: 6 }), roughness: .7 }));
+    m.material.emissive.set('#fff'); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = .12; signMats.push(m.material);
+    m.position.set(f.a[0] + f.dx * u + f.nx * d, f.y0 + 3.55, -(f.a[1] + f.dn * u + f.nn * d)); m.rotation.y = Math.atan2(f.nx, -f.nn); scene.add(m); signMeshes.push(m); count++;
+  }
+}
+export const signMats = [], signMeshes = [];
+
+// Suolo: strati complanari disegnati in ordine, senza scrivere la profondità
+export function buildGround(scene, data, route, back) {
+  const mats = {}, mat = (kind, rough = .95) => mats[kind] ??= new THREE.MeshStandardMaterial({ map: groundTexture(kind), roughness: rough, depthWrite: false });
+  let order = -50;
+  const add = (buf, m) => { const q = buf.mesh(m, { cast: false }); if (!q) return; q.renderOrder = order++; q.frustumCulled = false; scene.add(q); return q; };
+  const W = [1, 1, 1], base = new Buf(); base.quad([-5000, 0, 5000], [5000, 0, 5000], [5000, 0, -5000], [-5000, 0, -5000], -1250, -1250, 1250, 1250, W, [0, 1, 0]); add(base, mat('walk'));
+  const kerb = new Buf();
+  for (const [kind, sc] of [['ballast', .2], ['grass', .15], ['stone', .22], ['road', .12], ['cycle', .3]]) {
+    const b = new Buf();
+    for (const g of data.ground) if (g.k === kind) { const rs = g.r.map(pairs); b.flat(rs[0], rs.slice(1), 0, W, sc);
+      if (kind === 'road') for (const r of rs) for (let i = 0; i < r.length; i++) { const a = r[i], q = r[(i + 1) % r.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, x = (q[1] - a[1]) / L * .22, n = -(q[0] - a[0]) / L * .22; kerb.quad([a[0], 0, -a[1]], [a[0] + x, 0, -(a[1] + n)], [q[0] + x, 0, -(q[1] + n)], [q[0], 0, -q[1]], 0, 0, .1, L / 4, W, [0, 1, 0]); } }
+    add(b, mat(kind));
+  }
+  const paint = new THREE.MeshStandardMaterial({ color: '#cfcdc4', roughness: .8, depthWrite: false }), stoneLine = new THREE.MeshStandardMaterial({ color: '#b9b3a8', roughness: .9, depthWrite: false, side: THREE.DoubleSide });
+  add(kerb, stoneLine);
+  const fur = data.furniture;
+  const strip = (buf, pts, off, w, y, sc = .25) => { let u = 0; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / L, n = (b[0] - a[0]) / L; const Q = (p, o) => [p[0] + x * o, y(p), -(p[1] + n * o)]; buf.quad(Q(a, off - w / 2), Q(b, off - w / 2), Q(b, off + w / 2), Q(a, off + w / 2), u * sc, 0, (u + L) * sc, w * sc, W, [0, 1, 0]); u += L; } };
+  // scalo ferroviario
+  const sl = new Buf(), rl = new Buf(), zero = () => 0;
+  for (const r of fur.rails) { const p = pairs(r); strip(sl, p, 0, 2.5, zero, .4); strip(rl, p, .75, .12, zero); strip(rl, p, -.75, .12, zero); }
+  const steel = new THREE.MeshStandardMaterial({ color: '#a7a9aa', roughness: .28, metalness: .75, depthWrite: false }), groove = new THREE.MeshStandardMaterial({ color: '#2d2b29', roughness: 1, depthWrite: false });
+  add(sl, new THREE.MeshStandardMaterial({ color: '#5d544c', map: mat('ballast').map, roughness: 1, depthWrite: false })); add(rl, steel);
+  // strisce pedonali
+  const zb = new Buf(); for (const [x, y, a] of fur.zebra) { const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), y0 = groundAt(route, x / 10, y / 10); if (y0 > .05) continue; for (let k = -3; k <= 3; k++) { const P = (u, v) => [x / 10 + u * c - v * s, 0, -(y / 10 + u * s + v * c)], o = k * 1; zb.quad(P(-1.6, o - .25), P(1.6, o - .25), P(1.6, o + .25), P(-1.6, o + .25), 0, 0, 1, 1, W, [0, 1, 0]); } }
+  add(zb, paint);
+  // ponte di via Matteotti
+  const deck = new Buf(), lanes = new Buf(), side = new Buf(), line = new Buf(), D = BRIDGE, s0 = D.s - D.half, s1 = D.s + D.half;
+  for (let s = s0; s < s1; s += 4) {
+    const y0 = hump(s), y1 = hump(s + 4), Q = (t, l, y) => { const p = route.at(t, l); return [p.e, y, -p.n]; };
+    const rib = (b, l0, l1, sc) => b.quad(Q(s, l0, y0), Q(s + 4, l0, y1), Q(s + 4, l1, y1), Q(s, l1, y0), s * sc, l0 * sc, (s + 4) * sc, l1 * sc, W, [0, 1, 0]);
+    rib(deck, D.right, D.left, .25); rib(lanes, -8.4, -1.7, .12); rib(lanes, 5.2, 11, .12);
+    if (s % 8 < 4) rib(line, 8, 8.12, 1);
+    const c = rgb('#b98a6c'); for (const l of [D.right, D.left]) { const p = Q(s, l, -.1), q = Q(s + 4, l, -.1), a = Q(s, l, y0 - .05), b = Q(s + 4, l, y1 - .05); l < 0 ? side.quad(p, q, b, a, 0, 0, 1, y0 / 4, c) : side.quad(q, p, a, b, 0, 0, 1, y0 / 4, c); }
+  }
+  add(deck, mat('walk')); add(lanes, mat('road')); add(line, paint);
+  // binari del tram
+  const bed = new Buf(), r1 = new Buf(), gr = new Buf();
+  for (const t of fur.tracks) {
+    const raw = pairs(t), p = []; for (let i = 0; i < raw.length - 1; i++) { const L = Math.hypot(raw[i + 1][0] - raw[i][0], raw[i + 1][1] - raw[i][1]), n = Math.max(1, Math.ceil(L / 4)); for (let k = 0; k < n; k++) p.push([raw[i][0] + (raw[i + 1][0] - raw[i][0]) * k / n, raw[i][1] + (raw[i + 1][1] - raw[i][1]) * k / n]); } p.push(raw[raw.length - 1]);
+    let run = []; for (const q of p) { if (Math.abs(route.locate(...q).lat) > .9 && Math.abs(back.locate(...q).lat) > .9) run.push(q); else { if (run.length > 2) rail(run); run = []; } } if (run.length > 2) rail(run);
+  }
+  function rail(p) { const y = q => groundAt(route, q[0], q[1]); strip(bed, p, 0, 2.7, y, .25); for (const o of [-.72, .72]) { strip(r1, p, o + Math.sign(o) * .04, .075, y); strip(gr, p, o - Math.sign(o) * .03, .06, y); } }
+  for (const r of [back, route]) rail(r.p);
+  add(bed, mat('bed')); add(gr, groove); add(r1, steel);
+  // dopo gli strati dipinti, il ponte scrive la sua profondità così copre ciò che passa sotto
+  const only = deck.mesh(new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 }), { cast: false }); only.renderOrder = order++; scene.add(only);
+  return { side, mats };
+}

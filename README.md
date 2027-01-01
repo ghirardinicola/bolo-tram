@@ -1,30 +1,52 @@
-# Bolo Tram
+# BoloTram
 
-Visualizzazione 3D interattiva del percorso della linea tranviaria di Bologna, realizzata con Three.js.
+Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida dalla cabina da via Stalingrado
+fino in fondo a via dell'Indipendenza, dove si aprono il Nettuno e Piazza Maggiore: 2,7 km e 7 fermate.
 
-## Come usare
+## Provarlo
 
-Apri `index.html` in un browser moderno (si connette a CDN per Three.js).
-
-### Comandi
-
-| Tasto | Azione |
-|-------|--------|
-| `W` `A` `S` `D` | Muoversi avanti / sinistra / indietro / destra |
-| `Q` `E` | Salire / scendere |
-| `SHIFT` | Accelerare |
-| Mouse (drag) | Guardarsi intorno |
-| Scroll | Regolare velocità di movimento |
-
-## Pubblicare su GitHub
+Non c'è niente da compilare, ma serve un piccolo server locale (i moduli JavaScript non partono da `file://`):
 
 ```bash
-# 1. Creare il repository su GitHub (manualmente o con gh CLI)
-gh repo create ghirardinicola/bolo-tram --public --source=. --remote=origin --push
-
-# Oppure seguire le istruzioni da GitHub UI, poi:
-git remote add origin https://github.com/ghirardinicola/bolo-tram.git
-git add -A
-git commit -m "primo commit"
-git push -u origin main
+python3 -m http.server 8000
+# poi apri http://localhost:8000
 ```
+
+| Comando | Tastiera | Touch |
+|---|---|---|
+| Leva di marcia e freno | frecce su/giù, `W` `S` | leva a destra |
+| Freno di emergenza | spazio | posizione EM |
+| Porte | `P` | Porte |
+| Campana | `B` | Campana |
+| Cambia vista | `V` | Vista |
+| Guida automatica | `A` | Auto |
+| Guardarsi intorno | trascinare | trascinare |
+
+## Cosa è reale e cosa no
+
+Reale, da [OpenStreetMap](https://www.openstreetmap.org/copyright) tramite [Overture Maps](https://overturemaps.org/)
+(release 2026-12-16): tracciato dei binari, posizione delle fermate, pianta degli edifici, portici, strade, alberi,
+lampioni e nomi dei negozi.
+
+Modellati a mano sulle piante reali: Nettuno, San Petronio, Palazzo d'Accursio, Palazzo Re Enzo, Podestà,
+Palazzo dei Notai, San Pietro, le Due Torri, Porta Galliera, la scalinata del Pincio, Garibaldi, il Sacro Cuore
+e l'atrio della stazione.
+
+Stimati: le altezze dove mancano nei dati, e colori e disegno delle facciate, che sono generati per stile ed epoca.
+Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
+
+## Struttura
+
+- `src/main.js` ciclo di gioco, camera, comandi, punteggio
+- `src/tram.js` modello del tram, cabina, dinamica di marcia
+- `src/city.js` edifici, portici, suolo, binari · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, persone, cielo
+- `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
+- `data/` dati già pronti · `tools/` script Python che li rigenerano
+
+```bash
+pip install pyarrow shapely numpy
+python3 tools/fetch_overture.py .cache
+python3 tools/build_city.py .cache
+```
+
+Three.js 0.170 è in `vendor/` (licenza MIT). I dati in `data/` derivano da OpenStreetMap e sono sotto licenza ODbL.
