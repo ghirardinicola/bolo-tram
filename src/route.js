@@ -1,12 +1,16 @@
 // Percorso: coordinate piane (e = est, n = nord, metri). Nella scena x = e, y = quota, z = -n.
 export class Path {
-  constructor(flat) {
+  // off: progressiva del primo punto. Lo zero resta quello di via Stalingrado, a est i valori sono negativi
+  constructor(flat, off = 0) {
     this.p = [];
     for (let i = 0; i < flat.length; i += 2) this.p.push([flat[i] / 100, flat[i + 1] / 100]);
-    this.c = [0];
+    this.c = [off]; this.start = off;
     for (let i = 1; i < this.p.length; i++) this.c.push(this.c[i - 1] + Math.hypot(this.p[i][0] - this.p[i - 1][0], this.p[i][1] - this.p[i - 1][1]));
     this.length = this.c[this.c.length - 1];
+    this.cells = new Map(); this.p.forEach((q, i) => { const k = this.cell(q[0], q[1]); (this.cells.get(k) || this.cells.set(k, []).get(k)).push(i); });
   }
+  cell(e, n, i = 0, j = 0) { return (Math.floor(e / 64) + i) * 4096 + Math.floor(n / 64) + j; }
+  near(e, n) { for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) if (this.cells.has(this.cell(e, n, x, y))) return true; return false; }
   index(s) {
     let lo = 0, hi = this.c.length - 2;
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (this.c[m] <= s) lo = m; else hi = m - 1; }
@@ -14,7 +18,7 @@ export class Path {
   }
   // punto a progressiva s, spostato di lat metri a sinistra
   at(s, lat = 0) {
-    s = Math.max(0, Math.min(this.length, s));
+    s = Math.max(this.start, Math.min(this.length, s));
     const i = this.index(s), a = this.p[i], b = this.p[i + 1], L = this.c[i + 1] - this.c[i] || 1, t = (s - this.c[i]) / L;
     const dx = (b[0] - a[0]) / L, dn = (b[1] - a[1]) / L;
     return { e: a[0] + (b[0] - a[0]) * t - dn * lat, n: a[1] + (b[1] - a[1]) * t + dx * lat, dx, dn };
@@ -24,7 +28,8 @@ export class Path {
   // progressiva e distanza con segno (+ sinistra) del punto più vicino
   locate(e, n) {
     let best = 1e18, bi = 0;
-    for (let i = 0; i < this.p.length; i += 5) { const d = (this.p[i][0] - e) ** 2 + (this.p[i][1] - n) ** 2; if (d < best) { best = d; bi = i; } }
+    for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (const i of this.cells.get(this.cell(e, n, x, y)) || []) { const d = (this.p[i][0] - e) ** 2 + (this.p[i][1] - n) ** 2; if (d < best) { best = d; bi = i; } }
+    if (best > 4096) for (let i = 0; i < this.p.length; i += 5) { const d = (this.p[i][0] - e) ** 2 + (this.p[i][1] - n) ** 2; if (d < best) { best = d; bi = i; } }
     best = 1e18; let s = 0, lat = 0;
     for (let i = Math.max(0, bi - 6); i < Math.min(this.p.length - 1, bi + 6); i++) {
       const a = this.p[i], b = this.p[i + 1], L = this.c[i + 1] - this.c[i] || 1, dx = (b[0] - a[0]) / L, dn = (b[1] - a[1]) / L;

@@ -67,14 +67,23 @@ export class People {
       const wait = i < stops.length * 7; let s, lat, v = 0, face; if (wait) { const t = stops[i / 7 | 0]; s = t.s - 14 + 30 * rnd(i); lat = t.side * (2.5 + 1.4 * rnd(i, 1)); } else { const g = i >> 1, pair = rnd(g, 31) < .3, j = pair ? g * 2 : i; s = (rnd(j, 2) < .75 ? 1930 + 1000 * rnd(j, 3) : 250 + 1650 * rnd(j, 3)); lat = (rnd(j, 4) < .5 ? -1 : 1); lat *= s > 1930 ? (lat > 0 ? 7.6 : 4.4) + 2.4 * rnd(j, 5) : 12.5 + 1.2 * rnd(j, 5); v = (rnd(j, 6) < .5 ? -1 : 1) * (.9 + .6 * rnd(j, 7)); if (pair) { const talk = rnd(g, 32) < .55; if (talk) { v = 0; face = i % 2 ? Math.PI : 0; s += i % 2 ? .85 : 0; } else lat += i % 2 ? .62 : 0; } } // a due a due: chi chiacchiera e chi passeggia insieme
       this.p.push({ ...look, s, lat, v, wait, face });
     }
+    this.look = i => ({ t: Math.floor(rnd(i, 21) * 6), c: new THREE.Color(COAT[Math.floor(rnd(i, 22) * COAT.length)]), g: new THREE.Color(LEG[Math.floor(rnd(i, 23) * LEG.length)]), h: .93 + .13 * rnd(i, 8), f: rnd(i, 9) * 6 }); this.low = low;
     const U = new Buf(), dark = rgb('#2b2c33'); U.lathe(0, 1.93, 0, [[.58, 0], [.45, .14], [.2, .25], [.01, .3]], 8, [1, 1, 1]); U.cyl(0, 1.25, 0, .012, .012, .95, 4, dark);
     this.umb = new THREE.InstancedMesh(U.mesh(null).geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide }), max); this.umb.frustumCulled = false; this.umb.visible = false; this.umb.setColorAt(0, new THREE.Color()); scene.add(this.umb); this.uc = ['#1f2a3c', '#7b1f1c', '#22242a', '#30543f', '#c9a227', '#54708f'].map(c => new THREE.Color(c));
     this.d = new THREE.Object3D(); this.d.rotation.order = 'YXZ'; this.t = 0; this.eye = new THREE.Vector3();
   }
+  // passanti di un tratto esterno, sul marciapiede misurato ai due lati ogni 10 m
+  populate(key, walk, stops) {
+    const a = walk[0][0], b = walk[walk.length - 1][0], N = Math.round((b - a) / (this.low ? 26 : 13)); let i = Math.round(Math.abs(a));
+    for (const t of stops) for (let k = 0; k < 6; k++) { i++; this.p.push({ ...this.look(i), key, s: t.s - 14 + 30 * rnd(i), lat: t.side * (2.5 + 1.4 * rnd(i, 1)), v: 0, wait: true }); }
+    for (let k = 0; k < N; k++) { i++; this.p.push({ ...this.look(i), key, walk, lo: a, hi: b, s: a + (b - a) * rnd(i, 3), lat: 0, w: rnd(i, 4) < .5 ? 1 : 2, o: 1.1 * rnd(i, 5) - .3, v: (rnd(i, 6) < .5 ? -1 : 1) * (.9 + .6 * rnd(i, 7)) }); }
+  }
+  drop(key) { this.p = this.p.filter(p => p.key !== key); }
   update(dt, eye) {
     if (eye) this.eye.copy(eye); this.t += dt; const d = this.d, E = this.eye, nb = TYPES.map(() => 0); let n = 0, nu = 0;
     this.p.forEach((p, i) => {
       let a, h; if (p.e !== undefined) { const w = Math.sin(this.t * p.v / p.r + p.f); a = { e: p.e + Math.cos(p.d) * w * p.r * .4, n: p.n + Math.sin(p.d) * w * p.r * .4 }; h = p.d + (Math.cos(this.t * p.v / p.r + p.f) < 0 ? Math.PI : 0); }
+      else if (p.walk && p.to === undefined) { p.s += p.v * dt; if (p.s > p.hi) p.s = p.lo; if (p.s < p.lo) p.s = p.hi; const q = (p.s - p.walk[0][0]) / 10, j = Math.max(0, Math.min(p.walk.length - 2, Math.floor(q))), A = p.walk[j][p.w], B = p.walk[j + 1][p.w]; p.hid = !A || !B || Math.abs(A - B) > 60; if (p.hid) { p.lat = 99; return; } p.lat = (A + (B - A) * (q - j)) / 10 + (p.w === 1 ? p.o : -p.o); a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.v < 0 ? Math.PI : 0); }
       else if (p.to !== undefined) { const g = p.to - p.lat, k = Math.sign(g) * Math.min(Math.abs(g), p.sp * dt); p.lat += k; p.go = k !== 0; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dx, -a.dn) + (g < 0 || (!k && p.lat < 0) ? Math.PI : 0); }
       else { p.s += p.v * dt; if (p.s > 2940) p.s = 1930; if (p.s < 200) p.s = 1900; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.wait ? -Math.sign(p.lat) * 1.57 : p.face ?? (p.v < 0 ? Math.PI : 0)); }
       if (Math.abs(a.e - E.x) + Math.abs(a.n + E.z) > this.far * 1.3 || Math.hypot(a.e - E.x, a.n + E.z) > this.far || n >= this.max || nb[p.t] >= this.body[p.t].instanceMatrix.count) return;
