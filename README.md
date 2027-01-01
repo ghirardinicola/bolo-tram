@@ -1,7 +1,8 @@
 # BoloTram
 
-Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida dalla cabina da via Stalingrado
-fino in fondo a via dell'Indipendenza, dove si aprono il Nettuno e Piazza Maggiore: 2,7 km e 7 fermate.
+Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida dalla cabina lungo
+via dell'Indipendenza, fin dove si aprono il Nettuno e Piazza Maggiore. Si può anche scegliere la corsa lunga da
+via Stalingrado: 2,7 km e 7 fermate.
 
 ## Provarlo
 

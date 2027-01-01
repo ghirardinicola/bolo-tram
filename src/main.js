@@ -67,9 +67,11 @@ function limits(route) { // limite di zona, ridotto nelle curve
 const limitAt = s => world.lim[Math.max(0, Math.min(world.lim.length - 1, Math.round(s / 5)))];
 
 function newGame(auto) {
+  // da via dell'Indipendenza si parte a porte chiuse, subito dopo la fermata della stazione
+  const short = document.querySelector('[name=from]:checked').value === 'indipendenza'; world.stops = short ? [world.mouth, ...world.all.filter(s => s.s > world.mouth.s)] : world.all;
   const stops = world.stops, front = stops[0].s + HALF; let t = 0; const due = stops.map((s, i) => { if (i) { let a = stops[i - 1].s; for (; a < s.s; a += 5) t += 5 / (limitAt(a + HALF) / 3.6 * .84); t += 19; } return Math.round(t); });
-  G = { m: new Motion(front), i: 0, t: 0, auto, open: true, openT: 0, due, res: [], over: 0, hard: 0, poi: 0, said: -1, done: false, doorAnim: 1 };
-  for (const p of POI) if (p[0] < front) G.poi++; setNotch(-4); $('auto').setAttribute('aria-pressed', auto); message(auto ? 'Il tram parte da solo: goditi la città' : 'Chiudi le porte, poi porta la leva in avanti', 5); poi(POI[0]);
+  G = { m: new Motion(front), from: front, i: short ? 1 : 0, t: 0, auto, open: !short, openT: 0, due, res: [], over: 0, hard: 0, poi: 0, said: -1, done: false, doorAnim: 1 };
+  G.m.locked = !short; for (const p of POI) if (p[0] < front + 2) G.poi++; setNotch(-4); $('auto').setAttribute('aria-pressed', auto); message(auto ? 'Il tram parte da solo: goditi la città' : short ? 'Porta la leva in avanti per partire' : 'Chiudi le porte, poi porta la leva in avanti', 5); poi(POI[Math.max(0, G.poi - 1)]);
 }
 const next = () => world.stops[G.i + (G.open ? 1 : 0)] || world.stops[world.stops.length - 1];
 function setNotch(n) { n = Math.max(NOTCH_MIN, Math.min(NOTCH_MAX, n)); if (G) G.m.notch = n; const f = (NOTCH_MAX - n) / (NOTCH_MAX - NOTCH_MIN); $('knob').style.top = `calc(${16}px + ${f} * (100% - 32px))`; $('lever').setAttribute('aria-valuenow', n); [...$('marks').children].forEach(e => e.classList.toggle('now', +e.dataset.n === n)); }
@@ -108,7 +110,7 @@ function simulate(dt) {
 
 function hud(dt) {
   const m = G.m, n = next(), d = Math.max(0, n.s + HALF - m.s), kmh = Math.round(m.v * 3.6), lim = limitAt(m.s); $('kmh').textContent = kmh; $('lim').textContent = lim; $('speed').classList.toggle('over', kmh > lim + 3); $('next').textContent = n.name; $('nextlab').textContent = n.end ? 'Capolinea' : 'Prossima fermata'; $('dist').textContent = d > 100 ? Math.round(d / 10) * 10 + ' m' : d.toFixed(d < 10 ? 1 : 0).replace('.', ',') + ' m';
-  const late = Math.round(G.t - G.due[Math.min(G.i + (G.open ? 1 : 0), G.due.length - 1)]); $('clock').textContent = late > 5 ? `ritardo ${late} s` : `tra ${Math.max(0, -late)} s`; $('bar').style.width = (m.s - 250) / (world.end - 250) * 100 + '%'; $('doors').textContent = G.open ? 'Chiudi porte' : 'Apri porte'; $('doors').classList.toggle('hot', (G.open && G.openT > 4) || (!G.open && m.v === 0 && Math.abs(d) < 8));
+  const late = Math.round(G.t - G.due[Math.min(G.i + (G.open ? 1 : 0), G.due.length - 1)]); $('clock').textContent = late > 5 ? `ritardo ${late} s` : `tra ${Math.max(0, -late)} s`; $('bar').style.width = (m.s - G.from) / (world.end - G.from) * 100 + '%'; $('doors').textContent = G.open ? 'Chiudi porte' : 'Apri porte'; $('doors').classList.toggle('hot', (G.open && G.openT > 4) || (!G.open && m.v === 0 && Math.abs(d) < 8));
   if ((msgT -= dt) < 0) $('msg').classList.remove('on'); if ((poiT -= dt) < 0) $('poi').classList.remove('on'); if (view === 'cabina') world.cab.screen(kmh, lim, n.name, $('dist').textContent, m.notch);
 }
 
@@ -166,7 +168,7 @@ async function boot() {
   await prog(54); const M = makeMaterials(); await prog(62);
   const SAY = { 'Matteotti · Stazione AV': 'Matteotti, stazione alta velocità', 'Indipendenza · 8 Agosto': 'Indipendenza, otto agosto', 'Piazza Maggiore · San Pietro': 'Piazza Maggiore, San Pietro' };
   const stops = data.route.stops.map(s => ({ ...s, say: SAY[s.name] || s.name })); const real = stops.slice(); stops.push({ name: 'Piazza del Nettuno', say: 'Piazza del Nettuno, capolinea', s: data.route.end - HALF, end: true });
-  world = { route, back, stops, end: data.route.end, lim: limits(route) }; world.sky = buildSky(scene);
+  world = { route, back, stops, all: stops, mouth: { name: 'Via dell’Indipendenza', say: 'Via dell’Indipendenza', s: 1962 - HALF }, end: data.route.end, lim: limits(route) }; world.sky = buildSky(scene);
   const gr = buildGround(scene, data, route, back); scene.add(gr.side.mesh(M.brick)); await prog(70);
   const city = buildCity(scene, data, route, M); await prog(82); city.flush(); await prog(86); buildLandmarks(scene, route, data.route.landmarks, M); await prog(90);
   buildStops(scene, route, real, M); buildCatenary(scene, route, back, real, real[4].s - 22, M); buildTrees(scene, route, data.furniture.trees, low); world.fur = buildFurniture(scene, route, data.furniture, M); await prog(95);

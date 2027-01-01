@@ -50,5 +50,5 @@ small{display:block;margin-top:12px;font-size:13px;opacity:.85}
 #rows{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:0 0 18px;font-variant-numeric:tabular-nums}
 #rows b{text-align:right}
 @media(max-width:560px){#btns{max-width:calc(100% - 112px)}#speed{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 108px)}#speed b{font-size:46px}#line strong,.num b{font-size:21px}}
-@media(max-height:480px){#poi{position:absolute;left:14px;top:66px;margin:0;max-width:300px}#speed b{font-size:42px}#speed{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}.sheet{padding:16px 20px}.sheet p{margin-bottom:8px}#start{align-items:center}h1{font-size:40px}}
+@media(max-height:480px){#poi{position:absolute;left:14px;top:66px;margin:0;max-width:300px}#speed b{font-size:42px}#speed{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}.sheet{padding:16px 20px}.sheet p{margin-bottom:8px}#start{align-items:center}#start .sheet{width:min(720px,100%);display:grid;grid-template-columns:1fr 1fr;gap:0 20px}#start h1,#start p,#start small,#start progress,#start .go{grid-column:1/-1}#start fieldset{margin-bottom:10px}#start small{margin-top:8px}h1{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
