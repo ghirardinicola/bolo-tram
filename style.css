@@ -18,7 +18,7 @@ fieldset label{flex:1 1 auto}
 fieldset input{position:absolute;opacity:0}
 fieldset span{display:grid;place-items:center;min-height:44px;padding:0 10px;border-radius:6px;background:var(--deep);font:600 17px "Barlow Condensed",sans-serif;cursor:pointer}
 input:checked+span{background:var(--cream);color:var(--deep)}
-.go{display:flex;gap:8px;flex-wrap:wrap}.go button{flex:1 1 140px;min-height:52px;font-size:20px}
+.go{display:flex;gap:8px;flex-wrap:wrap}.go button{flex:1 1 140px;min-height:52px;font-size:20px}#drive{flex-basis:100%}
 progress{width:100%;height:6px;margin-top:14px;appearance:none;border:0;background:var(--deep);border-radius:3px;overflow:hidden}
 progress::-webkit-progress-bar{background:var(--deep)}progress::-webkit-progress-value{background:var(--yel)}progress::-moz-progress-bar{background:var(--yel)}
 small{display:block;margin-top:12px;font-size:13px;opacity:.85}
@@ -55,11 +55,12 @@ small{display:block;margin-top:12px;font-size:13px;opacity:.85}
 #speed.over{background:#c81f10}
 .dial{flex-direction:column;align-items:center;gap:2px}.dial b{font-size:44px}.dial span{font-size:14px;color:#c9cfd1}
 #time.late b{color:#ff8a72}.dial.near b{color:var(--yel)}
+#seats{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px;padding:0 8px}#seats button{background:#1a1e21;padding:0 12px}#seats button[aria-pressed=true]{background:var(--cream);color:var(--deep)}#seats #off{background:var(--red)}
 #btns button{flex:1 1 auto;padding:0 8px;background:#343b3f}#btns button.hot{background:var(--yel);color:#2b1405}
 #btns button[aria-pressed=true]{background:var(--cream);color:var(--deep)}
 #rows{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:0 0 18px;font-variant-numeric:tabular-nums}
 #rows b{text-align:right}
 #times span{padding:0 7px}
-@media(max-width:560px){#times span,#sky span{padding:0 5px;font-size:16px}#times label{flex:1 1 0}#times{gap:4px}#desk{grid-template:"t t t" auto "p i b" 1fr/80px 1fr 80px;gap:8px;padding:8px;height:272px}#inst{grid-template:"s s" 1.2fr "d c" 1fr/1fr 1fr;gap:6px}#speed{grid-column:1/-1}.dial b{font-size:32px}.lv .knob{left:6px;width:42px}.slot::before{left:24px}#btns button{padding:0 5px;font-size:17px}#line strong{font-size:21px}}
-@media(max-height:480px){#poi{font-size:13px;padding:6px 12px;line-height:1.25}#poi b{font-size:17px}#desk{height:142px;padding:6px;gap:6px;max-width:none}.lv{--a:34px;--z:14px}.slot i{font-size:14px}.knob{height:18px;margin-top:-9px}#speed b{font-size:46px}.dial b{font-size:36px}.dial{gap:0;padding-top:4px}.sheet{padding:16px 20px}.sheet p{margin-bottom:8px}#start{align-items:center}#start .sheet{width:min(720px,100%);display:grid;grid-template-columns:1fr 1fr;gap:0 20px}#start h1,#start p,#start small,#start progress,#start .go{grid-column:1/-1}#start p:not(#now){display:none}#start h1{font-size:30px;margin-bottom:4px}#start fieldset{align-content:flex-start}#start fieldset span{min-height:38px;padding:0 6px}#start #now{grid-column:2;align-self:center;margin:0;font-size:15px}#start small{font-size:11px;margin-top:4px}#start #keys{display:none}#start fieldset{margin-bottom:10px}#start small{margin-top:8px}h1{font-size:40px}}
+@media(max-width:560px){#times span,#sky span{padding:0 5px;font-size:16px}#times label{flex:1 1 0}#times{gap:4px}#seats{gap:4px}#seats button{padding:0 8px;font-size:17px}#desk{grid-template:"t t t" auto "p i b" 1fr/80px 1fr 80px;gap:8px;padding:8px;height:272px}#inst{grid-template:"s s" 1.2fr "d c" 1fr/1fr 1fr;gap:6px}#speed{grid-column:1/-1}.dial b{font-size:32px}.lv .knob{left:6px;width:42px}.slot::before{left:24px}#btns button{padding:0 5px;font-size:17px}#line strong{font-size:21px}}
+@media(max-height:480px){#poi{font-size:13px;padding:6px 12px;line-height:1.25}#poi b{font-size:17px}#drive{flex-basis:140px}#desk{height:142px;padding:6px;gap:6px;max-width:none}.lv{--a:34px;--z:14px}.slot i{font-size:14px}.knob{height:18px;margin-top:-9px}#speed b{font-size:46px}.dial b{font-size:36px}.dial{gap:0;padding-top:4px}.sheet{padding:16px 20px}.sheet p{margin-bottom:8px}#start{align-items:center}#start .sheet{width:min(720px,100%);display:grid;grid-template-columns:1fr 1fr;gap:0 20px}#start h1,#start p,#start small,#start progress,#start .go{grid-column:1/-1}#start p:not(#now){display:none}#start h1{font-size:30px;margin-bottom:4px}#start fieldset{align-content:flex-start}#start fieldset span{min-height:38px;padding:0 6px}#start #now{grid-column:2;align-self:center;margin:0;font-size:15px}#start small{font-size:11px;margin-top:4px}#start #keys{display:none}#start fieldset{margin-bottom:10px}#start small{margin-top:8px}h1{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

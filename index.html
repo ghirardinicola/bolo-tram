@@ -34,7 +34,7 @@
       <label><input type="radio" name="sky" value="pioggia"><span>Pioggia</span></label>
     </fieldset>
     <p id="now" role="status"></p>
-    <div class="go"><button id="drive" class="main" disabled>Preparo la città…</button><button id="ride" disabled>Guarda il viaggio</button></div>
+    <div class="go"><button id="drive" class="main" disabled>Preparo la città…</button><button id="sit" disabled>Sali da passeggero</button><button id="ride" disabled>Guarda dalla cabina</button></div>
     <progress id="load" max="100" value="2"></progress>
     <small id="keys">Tastiera: freccia su per la marcia, giù per il freno, spazio emergenza, P porte, B campana, V vista, A automatica. Trascina per guardarti intorno.</small>
     <small>Edifici, portici e binari: © OpenStreetMap, tramite Overture Maps. Foto delle facciate: Wikimedia Commons, <a href="https://github.com/ghirardinicola/bolo-tram/blob/main/facades/CREDITS.md" target="_blank" rel="noopener">autori e licenze</a>. Meteo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</small>
@@ -46,6 +46,7 @@
   <div id="line"><div><span id="nextlab">Prossima fermata</span><strong id="next"></strong></div><i id="bar"></i></div>
   <div id="poi" role="status"></div>
   <div id="msg" role="status"></div>
+  <div id="seats" hidden><button data-seat="sx">Sinistra</button><button data-seat="dx">Destra</button><button data-seat="su">In piedi davanti</button><button id="mute2">Audio</button><button id="off">Scendi</button></div>
   <div id="desk">
     <div id="pow" class="lv" role="slider" aria-label="Leva di marcia" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" tabindex="0"><b>Marcia</b><div class="slot"></div><div class="knob"></div></div>
     <div id="inst">
