@@ -23,6 +23,10 @@ python3 -m http.server 8000
 | Guida automatica | `A` | Auto |
 | Guardarsi intorno | trascinare | trascinare |
 
+All'apertura l'ora e il meteo sono quelli veri di Bologna in quel momento (meteo da [Open-Meteo](https://open-meteo.com/));
+si possono anche scegliere a mano. Un riquadro mostra il lato del tram: in orizzontale sempre, in verticale alle fermate,
+con porte e banchina. Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
+
 ## Cosa è reale e cosa no
 
 Reale, da [OpenStreetMap](https://www.openstreetmap.org/copyright) tramite [Overture Maps](https://overturemaps.org/)

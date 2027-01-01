@@ -114,15 +114,30 @@ export class People {
     this.route = route; this.p = []; const cols = ['#31465e', '#8c2f2a', '#d8cdb8', '#3c4a3b', '#b98a3e', '#26262b', '#7a7f86', '#a85f6b', '#e6e2da'], c = new THREE.Color();
     for (let i = 0; i < N; i++) { if (i >= N - PZ) { const g = Math.floor(i / 3); let e = -4 + 82 * rnd(g, 2), n = -92 + 76 * rnd(g, 4); if (i % 5 === 0) { e = -4 + 22 * rnd(i, 2); n = 8 + 40 * rnd(i, 4); } if (n > -44 && n < 40 && e > 15) n = -48 - 40 * rnd(i, 5); if (Math.hypot(e - 5, n + 4) < 9) e -= 13; const walk = rnd(g, 6) > .45; this.p.push({ e: e + (i % 3) * .75, n: n + (i % 2) * .6, d: rnd(g, 8) * 6.28 + (walk ? 0 : (i % 3) * 2.1), v: walk ? .9 : 0, h: .9 + .16 * rnd(i, 8), f: rnd(i, 9) * 6, r: 6 + 10 * rnd(g, 3) }); this.body.setColorAt(i, c.set(cols[i * 7 % 9])); this.legs.setColorAt(i * 2, c.set('#fff')); this.legs.setColorAt(i * 2 + 1, c); continue; } const wait = i < stops.length * 7; let s, lat; if (wait) { const t = stops[i / 7 | 0]; s = t.s - 14 + 30 * rnd(i); lat = t.side * (2.5 + 1.4 * rnd(i, 1)); } else { s = (rnd(i, 2) < .75 ? 1930 + 1000 * rnd(i, 3) : 250 + 1650 * rnd(i, 3)); lat = (rnd(i, 4) < .5 ? -1 : 1); lat *= s > 1930 ? (lat > 0 ? 7.6 : 4.4) + 2.4 * rnd(i, 5) : 12.5 + 1.2 * rnd(i, 5); }
       this.p.push({ s, lat, v: wait ? 0 : (rnd(i, 6) < .5 ? -1 : 1) * (.9 + .6 * rnd(i, 7)), h: .9 + .16 * rnd(i, 8), f: rnd(i, 9) * 6, wait }); this.body.setColorAt(i, c.set(cols[i % 9])); this.legs.setColorAt(i * 2, c.set('#fff')); this.legs.setColorAt(i * 2 + 1, c); }
+    const U = new Buf(); U.lathe(0, 1.93, 0, [[.58, 0], [.45, .14], [.2, .25], [.01, .3]], 8, w); U.cyl(.0, 1.25, 0, .012, .012, .95, 4, dark);
+    this.umb = new THREE.InstancedMesh(U.mesh(null).geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide }), N); this.umb.frustumCulled = false; this.umb.visible = false; scene.add(this.umb); const zero = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) { this.umb.setMatrixAt(i, zero); this.umb.setColorAt(i, c.set(['#1f2a3c', '#7b1f1c', '#22242a', '#30543f', '#c9a227', '#54708f'][i % 6])); }
     this.d = new THREE.Object3D(); this.d.rotation.order = 'YXZ'; this.t = 0;
   }
   update(dt) {
     this.t += dt; const d = this.d; this.p.forEach((p, i) => {
-      let a, h; if (p.e !== undefined) { const w = Math.sin(this.t * p.v / p.r + p.f); a = { e: p.e + Math.cos(p.d) * w * p.r * .4, n: p.n + Math.sin(p.d) * w * p.r * .4 }; h = p.d + (Math.cos(this.t * p.v / p.r + p.f) < 0 ? Math.PI : 0); } else { p.s += p.v * dt; if (p.s > 2940) p.s = 1930; if (p.s < 200) p.s = 1900; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.wait ? -Math.sign(p.lat) * 1.57 : p.v < 0 ? Math.PI : 0); } const y = groundAt(this.route, a.e, a.n) + (p.wait ? .28 : 0), sw = p.wait || !p.v ? 0 : Math.sin(this.t * 6.5 * Math.abs(p.v) + p.f) * .55;
+      let a, h; if (p.e !== undefined) { const w = Math.sin(this.t * p.v / p.r + p.f); a = { e: p.e + Math.cos(p.d) * w * p.r * .4, n: p.n + Math.sin(p.d) * w * p.r * .4 }; h = p.d + (Math.cos(this.t * p.v / p.r + p.f) < 0 ? Math.PI : 0); } else if (p.to !== undefined) { const g = p.to - p.lat, k = Math.sign(g) * Math.min(Math.abs(g), p.sp * dt); p.lat += k; p.go = k !== 0; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dx, -a.dn) + (g < 0 || (!k && p.lat < 0) ? Math.PI : 0); } else { p.s += p.v * dt; if (p.s > 2940) p.s = 1930; if (p.s < 200) p.s = 1900; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.wait ? -Math.sign(p.lat) * 1.57 : p.v < 0 ? Math.PI : 0); } const y = groundAt(this.route, a.e, a.n) + (p.wait ? .28 : 0), sw = p.to !== undefined ? (p.go ? Math.sin(this.t * 5 * Math.max(1.4, p.sp)) * .7 : 0) : p.wait || !p.v ? 0 : Math.sin(this.t * 6.5 * Math.abs(p.v) + p.f) * .55;
       d.position.set(a.e, y, -a.n); d.rotation.set(0, h, 0); d.scale.setScalar(p.h); d.updateMatrix(); this.body.setMatrixAt(i, d.matrix);
       for (const k of [0, 1]) { const o = (k ? 1 : -1) * .095; d.position.set(a.e - Math.sin(h) * o, y + .84 * p.h, -(a.n + Math.cos(h) * o)); d.rotation.set(0, h, k ? sw : -sw); d.updateMatrix(); this.legs.setMatrixAt(i * 2 + k, d.matrix); }
-    }); this.body.instanceMatrix.needsUpdate = this.legs.instanceMatrix.needsUpdate = true;
+      if (this.umb.visible && i % 3) { d.position.set(a.e + Math.cos(h) * .12, y, -(a.n + Math.sin(h) * .12)); d.rotation.set(0, h, 0); d.updateMatrix(); this.umb.setMatrixAt(i, d.matrix); }
+    }); this.umb.instanceMatrix.needsUpdate = true; this.body.instanceMatrix.needsUpdate = this.legs.instanceMatrix.needsUpdate = true;
   }
+}
+
+// Pioggia e neve: trattini in una scatola che segue la camera, animati dallo shader
+export class Rain {
+  constructor(scene, low) {
+    const N = low ? 900 : 1900, p = new Float32Array(N * 6), e = new Float32Array(N * 2); for (let i = 0; i < N; i++) { const q = [rnd(i, 1) * 44, rnd(i, 2) * 18, rnd(i, 3) * 44]; p.set(q, i * 6); p.set(q, i * 6 + 3); e[i * 2 + 1] = 1; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1)); this.u = { t: { value: 0 }, speed: { value: 11 }, len: { value: .5 }, col: { value: new THREE.Color('#c9d6de') }, op: { value: .4 } };
+    this.mesh = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, vertexShader: `attribute float e;uniform float t,speed,len;varying float a;void main(){vec3 c=cameraPosition;vec3 p=position;float k=.85+.3*fract(p.x*7.3);p.y=mod(p.y-t*speed*k,18.)-4.;p.x+=sin(t*.9+p.z)*(speed<4.?.5:0.);p.xz=mod(p.xz-c.xz,44.)-22.;float r=length(p.xz);a=smoothstep(3.,5.,r)*(1.-smoothstep(16.,22.,r));p.y+=e*len;p.x+=e*len*.08;gl_Position=projectionMatrix*viewMatrix*vec4(p+vec3(c.x,c.y,c.z),1.);}`, fragmentShader: 'varying float a;uniform vec3 col;uniform float op;void main(){gl_FragColor=vec4(col,a*op);}' }));
+    this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 60; scene.add(this.mesh);
+  }
+  set(kind, night) { this.mesh.visible = !!kind; const s = kind === 'neve'; this.u.speed.value = s ? 1.6 : 11; this.u.len.value = s ? .06 : .55; this.u.op.value = (s ? .95 : .42) * (1 - night * .45); }
+  update(dt) { this.u.t.value += dt; }
 }
 
 // Cielo con nuvole, e i colli con San Luca all'orizzonte

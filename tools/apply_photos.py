@@ -3,7 +3,7 @@
 import json, os
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'buildings.json')
 # punto interno, altezza in m, prospetto di src/facades.js, tinta dell'intonaco, stile
-LOOK = [((89, 600), 11, None, '#d9a873', 0), ((42, 191), 9, None, '#b9775a', 0),
+LOOK = [((95.5, 600), 11, None, '#d9a873', 0), ((42, 191), 9, None, '#b9775a', 0),
         ((84, 596), 11, None, '#d9a873', 0), ((88, 580), 11, None, '#d9a873', 0), ((92, 560), 19, None, '#cf9a72', 0),
         ((99, 597), 12.9, 'arena', '#e6d6a6', 0), ((100, 616), 6.6, 'terrazza', '#d9a873', 0), ((96, 578), 6.6, 'terrazza', '#d9a873', 0),
         ((140, 822), 12.6, 'benedetto', '#d08466', 0), ((38, 209), 15, 'monte', '#d9793f', 0), ((16, 74), 16.6, 'stagni', '#c9805e', 0),
