@@ -129,6 +129,31 @@ function terracotta() { // mattone a vista con cornici, timpani e fasce in cotto
   }
   return p.texture();
 }
+const glassArch = (p, x, y, w, h, s, fr = '#ded6c6') => { p.arch(x, y, w, h, fr, 128); p.arch(x + 5, y + 5, w - 10, h - 5, GLASS[s % 4], 0); p.rect(x + w / 2 - 2, y + 4, 4, h - 4, fr, 128); p.rect(x + 4, y + h * .42, w - 8, 4, fr, 128); if (rnd(s, 5) > .5) { p.c.fillStyle = 'rgba(235,228,210,.35)'; p.c.fillRect(x + 6, y + h * .45, w - 12, h * .3); } };
+function cotto() { // mattone a vista, finestre centinate con ghiera in arenaria, niente persiane
+  const p = new Pad(1024, 512), A = '#d9c9a8'; bricks(p, 0, 0, 1024, 512, 16, 5); p.noise(.14, 2);
+  for (let f = 0; f < 2; f++) {
+    p.rect(0, f * 256 + 2, 1024, 14, A, 128); p.shade(0, f * 256 + 16, 1024, 5, .3); p.rect(0, f * 256 + 196, 1024, 7, A, 128);
+    for (let b = 0; b < 4; b++) { const w = 76, x = b * 256 + 90, y = f * 256 + 58, h = 150; p.arch(x - 15, y - 15, w + 30, h + 15, A, 128); p.poly([[x + w / 2 - 9, y - 24], [x + w / 2 + 9, y - 24], [x + w / 2 + 6, y + 2], [x + w / 2 - 6, y + 2]], '#c7b48f', 128); p.rect(x - 22, y + h, w + 44, 11, A, 128); p.shade(x - 20, y + h + 11, w + 40, 5, .3); glassArch(p, x, y, w, h, 61 + f * 4 + b); p.shade(x + 2, y + 38, 5, h - 38, .3); p.rect(b * 256 - 12, f * 256 + 16, 24, 240, '#cdbb96', 180); } }
+  return p.texture();
+}
+function eclettico() { // bugnato liscio, timpani alternati, balaustre al piano nobile
+  const p = new Pad(1024, 512), A = '#e9e1d0'; p.rect(0, 0, 1024, 512, '#fff', 255); p.noise(.1); for (let y = 0; y < 512; y += 32) { p.shade(0, y, 1024, 3, .2); for (let x = (y / 32 % 2) * 32; x < 1024; x += 64) p.shade(x, y, 2, 32, .1); }
+  for (let f = 0; f < 2; f++) {
+    p.rect(0, f * 256, 1024, 18, A, 128); p.shade(0, f * 256 + 18, 1024, 6, .28); for (let x = 4; x < 1024; x += 20) p.shade(x, f * 256 + 9, 10, 9, .22);
+    for (let b = 0; b < 4; b++) { const w = 82, x = b * 256 + 87, y = f * 256 + 74, h = 142, s = 81 + f * 4 + b, m = x + w / 2;
+      p.rect(x - 22, y - 8, w + 44, h + 14, A, 128); p.shade(x - 22, y - 8, 4, h + 14, .15); if ((b + f) % 2) p.poly([[x - 30, y - 10], [m, y - 42], [x + w + 30, y - 10]], A, 128); else p.arch(x - 28, y - 38, w + 56, 28, A, 128); p.shade(x - 28, y - 10, w + 56, 5, .3);
+      pane(p, x, y, w, h, s); p.shade(x, y, w, 9, .4); if (rnd(s, 2) < .4) { shutter(p, x, y, w / 2 - 1, h, '#7c6a55'); if (rnd(s, 3) < .6) shutter(p, x + w / 2 + 1, y, w / 2 - 1, h, '#7c6a55'); }
+      if (f === 0) { p.rect(x - 26, y + h - 2, w + 52, 8, A, 128); for (let k = 0; k < 9; k++) p.rect(x - 22 + k * 15, y + h - 34, 7, 32, A, 128); p.rect(x - 26, y + h - 42, w + 52, 9, A, 128); } else { p.rect(x - 26, y + h + 4, w + 52, 9, A, 128); p.shade(x - 24, y + h + 13, w + 48, 5, .28); } } }
+  return p.texture();
+}
+function liberty() { // finestre a coppie con colonnina, fascia di ceramiche fra i piani
+  const p = new Pad(1024, 512), A = '#e6dcc4'; p.rect(0, 0, 1024, 512, '#fff', 255); p.noise(.13);
+  for (let f = 0; f < 2; f++) {
+    p.rect(0, f * 256 + 4, 1024, 40, '#d8cba9', 128); for (let x = 16; x < 1024; x += 32) { for (const [g, c] of [[p.c, x / 32 % 2 > .9 ? '#5f8077' : '#a8553f']]) { g.fillStyle = c; g.beginPath(); g.arc(x, f * 256 + 24, 11, 0, 7); g.fill(); g.fillStyle = '#ecd9a2'; g.beginPath(); g.arc(x, f * 256 + 24, 5, 0, 7); g.fill(); } } p.rect(0, f * 256, 1024, 5, A, 128); p.rect(0, f * 256 + 43, 1024, 6, A, 128); p.shade(0, f * 256 + 49, 1024, 5, .25);
+    for (let b = 0; b < 4; b++) { const x = b * 256 + 50, y = f * 256 + 78, h = 142, s = 91 + f * 4 + b; p.rect(x - 12, y - 10, 180, h + 14, A, 128); for (const k of [0, 82]) { glassArch(p, x + k, y, 74, h, s + k, '#6b4a35'); } p.rect(x + 74, y + 24, 8, h - 24, '#f0e8d6', 128); p.rect(x + 70, y + 18, 16, 9, '#f0e8d6', 128); p.rect(x - 20, y + h + 2, 196, 10, A, 128); p.shade(x - 18, y + h + 12, 192, 5, .28); } }
+  return p.texture();
+}
 function shops(old) { // piano terra, quattro campate
   const p = new Pad(1024, 320); p.rect(0, 0, 1024, 320, '#fff', 255); p.noise(.12);
   p.rect(0, 288, 1024, 32, '#9d958a', 128);
@@ -144,6 +169,20 @@ function shops(old) { // piano terra, quattro campate
     p.rect(x, 122, 70, 186, '#8f8a78', 0); p.rect(x + 76, 122, w - 76, 168, '#a09a84', 0);
     for (let i = 0; i < 7; i++) { p.c.fillStyle = ['#c9b48a', '#a4563c', '#d8d2c4', '#56707a', '#b98b4e'][(i + b) % 5]; p.c.globalAlpha = .55; p.c.fillRect(x + 84 + i * 17, 210 + (i * 29 + b * 13) % 34, 11, 64 - (i * 11) % 24); } p.c.globalAlpha = 1;
     p.shade(x, 122, w, 12, .4);
+  }
+  return p.texture();
+}
+function shops2() { // vetrine illuminate: bar, libreria, moda, forno
+  const p = new Pad(1024, 320), I = (x, y, w, h, c) => { p.c.fillStyle = c; p.c.fillRect(x, y, w, h); }, D = (x, y, r, c) => { p.c.fillStyle = c; p.c.beginPath(); p.c.arc(x, y, r, 0, 7); p.c.fill(); }; p.rect(0, 0, 1024, 320, '#fff', 255); p.noise(.1); p.rect(0, 292, 1024, 28, '#8f877b', 128);
+  const bays = [['#4a2f22', '#c9a25a'], ['#274238', '#e7dcc2'], ['#e6e1d6', '#24282b'], ['#7c2f2a', '#f0e2c4']];
+  for (let b = 0; b < 4; b++) {
+    const x = b * 256 + 18, w = 220, [fr, sg] = bays[b]; p.rect(x - 6, 52, w + 12, 262, fr, 128); p.rect(x + 2, 60, w - 4, 40, sg, 128); p.rect(x + 2, 110, w - 4, 182, '#c8b78d', 0); I(x + 2, 110, w - 4, 182, '#b7a67e');
+    const g = p.c.createLinearGradient(0, 110, 0, 292); g.addColorStop(0, '#f1dcae'); g.addColorStop(1, '#8f7f62'); p.c.fillStyle = g; p.c.fillRect(x + 2, 110, w - 4, 182);
+    if (b === 0) { for (const y of [140, 168]) { I(x + 8, y + 16, 130, 4, '#5b4030'); for (let i = 0; i < 12; i++) I(x + 12 + i * 10, y - 2 + (i * 7) % 6, 6, 18, ['#3f6b4d', '#8a3b2c', '#d4b25f', '#55707f'][i % 4]); } I(x + 8, 232, 130, 60, '#6d4a34'); I(x + 8, 226, 130, 8, '#d9cdb8'); for (const k of [40, 92]) { D(x + k, 196, 10, '#4a342a'); I(x + k - 12, 206, 24, 24, '#e9e4d8'); } }
+    if (b === 1) for (let r = 0; r < 5; r++) { I(x + 8, 146 + r * 30, 134, 3, '#6a4a34'); for (let i = 0; i < 19; i++) { const h = 16 + (i * 7 + r * 5) % 9; I(x + 9 + i * 7, 146 + r * 30 - h, 6, h, ['#a63c32', '#2f5570', '#d9b860', '#e8e1d0', '#476b4c', '#3a3038'][(i * 5 + r * 3) % 6]); } }
+    if (b === 2) for (const [k, c, q] of [[30, '#a03a45', 1], [74, '#2d4a63', 0], [116, '#d8b25a', 1]]) { D(x + k, 150, 9, '#e9dcc8'); I(x + k - 3, 158, 6, 8, '#e9dcc8'); p.c.fillStyle = c; p.c.beginPath(); p.c.moveTo(x + k - 15, 168); p.c.lineTo(x + k + 15, 168); p.c.lineTo(x + k + (q ? 21 : 11), 250); p.c.lineTo(x + k - (q ? 21 : 11), 250); p.c.fill(); I(x + k - 2, 250, 4, 36, '#555'); I(x + k - 12, 285, 24, 4, '#555'); }
+    if (b === 3) { for (const y of [180, 214, 248]) { I(x + 8, y + 14, 134, 4, '#caa36a'); for (let i = 0; i < 8; i++) D(x + 18 + i * 16, y + 7, 8, ['#c98a45', '#a8642c', '#deb673'][(i + y) % 3]); } for (let i = 0; i < 4; i++) { I(x + 24 + i * 32, 112, 2, 20, '#444'); D(x + 25 + i * 32, 138, 8, '#fff0c0'); } }
+    p.rect(x + 148, 104, 6, 210, fr, 128); p.rect(x + 2, 286, 150, 26, fr, 128); p.rect(x + 154, 300, w - 156, 14, fr, 128); I(x + 206, 200, 4, 36, '#d9c28a'); p.shade(x + 2, 104, w - 4, 9, .35);
   }
   return p.texture();
 }
@@ -200,7 +239,7 @@ export function facadeMaterial(map, { rough = .92, glow = 1 } = {}) {
 export function makeMaterials() {
   const f = (t, o) => facadeMaterial(t, o);
   return {
-    up0: f(historic(false)), up1: f(historic(true)), up2: f(condo()), up3: f(office(), { rough: .5 }), up4: f(shed()), up5: f(medieval()), up6: f(terracotta()),
+    up0: f(historic(false)), up1: f(historic(true)), up2: f(condo()), up3: f(office(), { rough: .5 }), up4: f(shed()), up5: f(medieval()), up6: f(terracotta()), up7: f(cotto()), up8: f(eclettico()), up9: f(liberty()), shopAlt: f(shops2(), { glow: 1.3 }),
     shopOld: f(shops(true), { glow: 1.6 }), shopNew: f(shops(false), { glow: 1.6 }), plain: f(plain()), brick: f(brick()), roof: f(roof()),
   };
 }

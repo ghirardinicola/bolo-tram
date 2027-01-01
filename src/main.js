@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { Path, BRIDGE, hump, groundAt } from './route.js';
 import { makeMaterials, uniforms } from './textures.js';
-import { buildCity, buildGround, signMats, signMeshes } from './city.js';
+import { buildLife } from './life.js';
+import { buildCity, buildGround, lanterns, signMats, signMeshes } from './city.js';
 import { loadFacades } from './facades.js';
 import { buildLandmarks } from './landmarks.js';
-import { buildStops, buildCatenary, buildTrees, buildFurniture, buildSky, Traffic, People, Rain } from './street.js';
+import { buildStops, buildCatenary, buildTrees, buildFurniture, buildSky, Traffic, Rain } from './street.js';
+import { People } from './people.js';
 import { TramBody, Cab, Motion, LENGTH, NOTCH_MIN, NOTCH_MAX } from './tram.js';
 import { Sound } from './audio.js';
 
@@ -62,7 +64,7 @@ function setTime(k) {
   world.sun = d; sunL.color.set(t.sun); sunL.intensity = t.si; hemi.color.set(t.hemi[0]); hemi.groundColor.set(t.hemi[1]); hemi.intensity = t.hemi[2]; renderer.toneMappingExposure = t.exp; uniforms.uNight.value = t.night;
   u.top.value.set(t.top); u.hor.value.set(t.hor); u.sun.value.copy(d); u.sunC.value.setRGB(...t.glow); u.cloud.value = t.cloud; scene.fog.color.set(t.hor); if (t.night > .9) scene.fog.color.multiplyScalar(.5); scene.fog.far = t.far; scene.fog.near = t.far * .1; world.rain.set(t.kind === 'nebbia' ? null : t.kind, t.night); world.people.umb.visible = !!t.kind && t.kind !== 'nebbia'; sound.raining = wet; world.wet = wet;
   for (const m of Object.values(world.ground)) { m.userData.r ??= m.roughness; m.roughness = wet ? .22 : m.userData.r; m.metalness = wet ? .12 : 0; m.color.set(wet ? '#8d9296' : t.kind === 'neve' ? '#f4f6f8' : '#fff'); }
-  world.fur.halo.material.opacity = t.night; world.fur.pool.visible = t.night > .5; world.fur.pool.material.opacity = .42; lampL.intensity = t.night > .5 ? 160 : 0; world.tram.night(t.night); world.other.night(t.night); for (const m of signMats) m.emissiveIntensity = .08 + .6 * t.night;
+  world.fur.halo.material.opacity = world.fur.small.material.opacity = t.night; world.fur.pool.visible = t.night > .5; world.fur.pool.material.opacity = .42; lampL.intensity = t.night > .5 ? 160 : 0; world.tram.night(t.night); world.other.night(t.night); for (const m of signMats) m.emissiveIntensity = .08 + .6 * t.night;
   const pm = new THREE.PMREMGenerator(renderer), sc = new THREE.Scene(); scene.remove(world.sky.mesh); sc.add(world.sky.mesh); const rt = pm.fromScene(sc, 0, .1, 9000); scene.add(world.sky.mesh); world.env?.dispose(); world.env = rt; scene.environment = rt.texture; scene.environmentIntensity = .45; pm.dispose(); shadowAt = null;
 }
 
@@ -90,8 +92,9 @@ const POI = [
 const sound = new Sound(); let G = null, view = 'cabina', look = { x: 0, y: 0 }, last = 0, shadowAt = null, mode = 'title', flyT = 0;
 const VIEWS = ['cabina', 'inseguimento', 'finestrino', 'dall’alto'];
 
+// velocità del progetto di fattibilità della Linea Rossa (B381-SF-ESE-RD001B, tabella C): 20 km/h in centro, 50 fuori
 function limits(route) { // limite di zona, ridotto nelle curve
-  const n = Math.ceil(route.length / 5) + 1, L = new Array(n); const zone = s => s < 800 ? 50 : s < 1300 ? 35 : s < 1900 ? 40 : 25;
+  const n = Math.ceil(route.length / 5) + 1, L = new Array(n); const zone = s => s < 1630 ? 50 : 20;
   for (let i = 0; i < n; i++) { const k = route.curvature(i * 5); L[i] = Math.min(zone(i * 5), k > .004 ? Math.max(15, Math.round(Math.sqrt(.8 / k) * 3.6 / 5) * 5) : 99); }
   const o = L.slice(); for (let i = 0; i < n; i++) for (let j = -3; j <= 7; j++) if (L[i + j] !== undefined) o[i] = Math.min(o[i], L[i + j]); return o;
 }
@@ -120,7 +123,7 @@ function toggleDoors() {
 }
 function serve(st, err) { // apertura porte e valutazione della fermata
   const p = Math.max(0, Math.round(100 - Math.max(0, Math.abs(err) - .4) * 14)), late = Math.round(G.t - G.due[G.i]); G.res.push({ name: st.name, p, late }); G.m.locked = true; setNotch(-4);
-  if (st.end) { finish(); return; } G.open = true; G.openT = 0; sound.doors(true); world.tram.riders(G.i + 1); message(G.ride ? st.name : p >= 95 ? 'Fermata perfetta' : p >= 70 ? `Buona fermata, a ${Math.abs(err).toFixed(1)} m dal segnale` : `Fermata imprecisa, ${Math.abs(err).toFixed(1)} m`, 3); sound.say(st.say);
+  if (st.end) { finish(); return; } G.open = true; G.openT = 0; sound.doors(true); message(G.ride ? st.name : p >= 95 ? 'Fermata perfetta' : p >= 70 ? `Buona fermata, a ${Math.abs(err).toFixed(1)} m dal segnale` : `Fermata imprecisa, ${Math.abs(err).toFixed(1)} m`, 3); sound.say(st.say);
 }
 function finish() {
   G.done = true; mode = 'finale'; flyT = 0; $('hud').hidden = true; sound.say('Capolinea. Piazza del Nettuno.'); const r = G.res, prec = Math.round(r.reduce((s, x) => s + x.p, 0) / r.length), late = r[r.length - 1].late, punt = Math.max(0, Math.round(100 - Math.max(0, late - 15) * .7)), comf = Math.max(0, Math.round(100 - G.hard * 12)), lim = Math.max(0, Math.round(100 - G.over * 2.5)), bell = G.bell.length ? Math.round(100 * G.bell.reduce((a, b) => a + b, 0) / G.bell.length) : null, tot = Math.round(bell === null ? prec * .4 + punt * .2 + comf * .2 + lim * .2 : prec * .35 + punt * .2 + comf * .15 + lim * .15 + bell * .15);
@@ -158,13 +161,13 @@ function crossing() {
 function ring() { sound.bell(); const c = G?.cross; if (!c || c.done) return; c.done = true; G.bell.push(1); c.p.to = c.home; c.p.sp = 3.4; if (!G.ride) message('Il pedone si sposta', 2); $('bell').classList.remove('hot'); }
 
 function hud(dt) {
-  const m = G.m, n = next(), d = Math.max(0, n.s + HALF - m.s), kmh = Math.round(m.v * 3.6), lim = limitAt(m.s); $('kmh').textContent = kmh; $('lim').textContent = lim; $('speed').classList.toggle('over', kmh > lim + 3); $('next').textContent = n.name; $('nextlab').textContent = n.end ? 'Capolinea' : 'Prossima fermata'; $('dist').parentNode.classList.toggle('near', d < 60 && !G.open); $('dist').textContent = d > 100 ? Math.round(d / 10) * 10 + ' m' : d.toFixed(d < 10 ? 1 : 0).replace('.', ',') + ' m';
+  const m = G.m, n = next(), d = Math.max(0, n.s + HALF - m.s), kmh = Math.round(m.v * 3.6), lim = limitAt(m.s); $('kmh').textContent = kmh; $('lim').textContent = lim; $('speed').classList.toggle('over', kmh > lim + 3); $('next').textContent = n.name; $('nextlab').textContent = n.end ? 'Capolinea' : 'Prossima fermata'; world.tram.sign(G.open ? 'Fermata' : $('nextlab').textContent, G.open ? world.stops[G.i].name : n.name); $('dist').parentNode.classList.toggle('near', d < 60 && !G.open); $('dist').textContent = d > 100 ? Math.round(d / 10) * 10 + ' m' : d.toFixed(d < 10 ? 1 : 0).replace('.', ',') + ' m';
   const late = Math.round(G.t - G.due[Math.min(G.i + (G.open ? 1 : 0), G.due.length - 1)]); $('clocklab').textContent = late > 0 ? 'In ritardo' : 'Tempo'; $('time').classList.toggle('late', late > 5); $('clock').textContent = Math.abs(late) + ' s'; $('bar').style.width = (m.s - G.from) / (world.end - G.from) * 100 + '%'; $('doors').textContent = G.open ? 'Chiudi porte' : 'Apri porte'; $('doors').classList.toggle('hot', (G.open && G.openT > 4) || (!G.open && m.v === 0 && Math.abs(d) < 8));
   if ((msgT -= dt) < 0) $('msg').classList.remove('on'); if ((poiT -= dt) < 0) $('poi').classList.remove('on');
 }
 
 // ------------------------------------------------------------ camera
-let seat = 'sx', deskH = 212; // il banco copre il fondo dello schermo: l'orizzonte sale della metà
+const pane = { x: 0, w: innerWidth }; let lift = 0, seat = 'sx', deskH = 212; // il banco copre il fondo dello schermo: l'orizzonte sale della metà
 const V = (e, y, n) => new THREE.Vector3(e, y, -n);
 const TITLE = { p: V(15, 1.75, 24), t: V(6, 9, -40) }, FLY = [[0, V(8, 3, 98), V(5, 5, 0)], [4.5, V(6.5, 3.6, 46), V(5, 6.4, -4)], [9, V(-3, 2.6, 12), V(7, 7.4, -12)], [16, V(-9, 3.4, -24), V(34, 17, -112)], [24, V(18, 9, -50), V(46, 22, -112)], [34, V(64, 7, -62), V(-4, 14, -38)], [44, V(30, 3, -44), V(4, 8, -4)], [54, V(17, 1.9, 20), V(5, 8, -12)]];
 function camPath(t) { t = Math.min(t, 53.9); let i = 0; while (FLY[i + 1][0] < t) i++; const a = FLY[i], b = FLY[i + 1], k = (t - a[0]) / (b[0] - a[0]), f = k * k * (3 - 2 * k); camera.position.lerpVectors(a[1], b[1], f); camera.lookAt(new THREE.Vector3().lerpVectors(a[2], b[2], f)); }
@@ -172,7 +175,7 @@ function placeCamera(t) {
   const P = camera.aspect < 1; camera.fov = P ? 74 : 60; camera.clearViewOffset();
   world.tram.inside(mode === 'game' && view === 'posto'); if (mode === 'title') { const a = Math.sin(t * .00012) * 3; camera.position.copy(TITLE.p).add(new THREE.Vector3(a, 0, 0)); camera.lookAt(TITLE.t); camera.updateProjectionMatrix(); return; }
   if (mode === 'finale') { camPath(flyT); camera.updateProjectionMatrix(); return; }
-  camera.setViewOffset(innerWidth, innerHeight, 0, deskH * .45, innerWidth, innerHeight); const s = G.m.s, r = world.route, cab = view === 'cabina'; world.cab.g.visible = cab; world.tram.s[0].visible = !cab; for (const b of world.tram.bel) b.visible = !cab && view !== 'posto';
+  lift += ((side.on && !side.wide ? 46 : 0) - lift) * .08; camera.setViewOffset(pane.w, innerHeight, 0, deskH * .45 + lift, pane.w, innerHeight); const s = G.m.s, r = world.route, cab = view === 'cabina'; world.cab.g.visible = cab; world.tram.s[0].visible = !cab; for (const b of world.tram.bel) b.visible = !cab && view !== 'posto';
   if (view === 'posto') { // passeggero: due posti al finestrino a metà tram, o in piedi dietro la cabina
     const k = seat === 'sx' ? 1 : -1, up = seat === 'su', g = world.tram.s[up ? 0 : 2]; camera.fov = P ? 82 : 66; camera.position.set(up ? 1.25 : -.5, up ? 1.98 : 1.62, up ? 0 : -k * .7).applyEuler(g.rotation).add(g.position); camera.position.y += Math.sin(s * 1.9) * .005 * Math.min(1, G.m.v / 8);
     camera.rotation.set(look.y + (up ? -.06 : .05), g.rotation.y - Math.PI / 2 + look.x + (up ? 0 : k * (P ? .5 : .6)), 0, 'YXZ'); world.cab.g.visible = false; camera.updateProjectionMatrix(); return;
@@ -186,19 +189,28 @@ function cull() { if (cullN++ % 15) return; for (const m of signMeshes) m.visibl
 function shadows() { cull(); const p = camera.position, d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const c = p.clone().addScaledVector(d, 62); c.y = 0; const step = 190 / sunL.shadow.mapSize.x * 8; c.x = Math.round(c.x / step) * step; c.z = Math.round(c.z / step) * step; sunL.target.position.copy(c); sunL.position.copy(c).addScaledVector(world.sun, 260); sunL.target.updateMatrixWorld(); lampL.position.copy(p).addScaledVector(d, 12); lampL.position.y += 4; renderer.shadowMap.needsUpdate = true; }
 
 // ------------------------------------------------------------ vista laterale
-// In orizzontale il finestrino è sempre visibile; in verticale compare alle fermate, con banchina e porte.
+// Ha uno spazio suo: in orizzontale una colonna a sinistra, e la strada occupa il resto; in verticale una fascia
+// sopra il banco, solo alle fermate.
 const side = { cam: new THREE.PerspectiveCamera(60, 1, .1, 6000), rt: null, on: false, n: 0, every: low ? 2 : 1, box: null, k: 1 }, flat = { s: new THREE.Scene(), c: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m: new THREE.MeshBasicMaterial({ depthTest: false }) }; flat.s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), flat.m));
+const HEAD = 30, near = () => { const st = G && world.stops[G.i]; return st && (G.open || Math.abs(st.s + HALF - G.m.s) < 42); };
+function layout() { // decide dove vanno strada e vista laterale
+  const wide = innerWidth > innerHeight * 1.15, on = mode === 'game' && view === 'cabina' && !!(wide || near()); if (on === side.on && (!on || (side.wide === wide && side.box))) return;
+  side.on = on; side.wide = wide; side.box = null; $('sidebox').hidden = !on; $('hud').classList.toggle('side', on && wide); pane.x = 0; pane.w = innerWidth;
+  if (on) {
+    const W = Math.round(wide ? Math.min(innerWidth * .28, 400) : innerWidth), H = wide ? innerHeight : Math.round(Math.min(innerHeight * .27, 230)), solo = wide && innerWidth - W >= 700, top = wide ? 0 : innerHeight - deskH - 14 - H, g = 8;
+    if (wide) { pane.x = W; pane.w = innerWidth - W; } $('hud').style.setProperty('--sw', W + 'px'); $('hud').classList.toggle('solo', solo); Object.assign($('sidebox').style, { left: '0', top: top + 'px', width: W + 'px', height: H + 'px' });
+    const w = W - g * 2, h = (wide ? innerHeight - (solo ? g : deskH + 16) : H - g) - HEAD; side.box = [g, top + HEAD, w, h]; const r = Math.min(ratio, 1.5); side.rt?.dispose(); side.rt = new THREE.WebGLRenderTarget(w * r, h * r, { type: THREE.HalfFloatType, samples: low ? 0 : 4 }); flat.m.map = side.rt.texture; flat.m.needsUpdate = true; side.cam.aspect = w / h; side.cam.fov = h > w * 1.2 ? 74 : 60; side.cam.updateProjectionMatrix(); side.n = 0;
+  }
+  camera.aspect = pane.w / innerHeight;
+}
 function sideView() {
-  const st = G && world.stops[G.i], wide = innerWidth > innerHeight * 1.15, near = st && (G.open || Math.abs(st.s + HALF - G.m.s) < 42), on = mode === 'game' && view === 'cabina' && (wide || near);
-  if (on !== side.on || (on && side.wide !== wide)) { side.on = on; side.wide = wide; side.box = null; $('sidebox').hidden = !on; $('hud').classList.toggle('side', on && wide); } if (!on) return;
-  if (!side.box) { const w = Math.round(wide ? Math.min(innerWidth * .25, 380) : innerWidth * .46), h = Math.round(wide ? Math.min(w * 1.05, innerHeight - deskH - 32) : w * 1.1), x = 14, y = wide ? 12 : innerHeight - h - deskH - 18; side.box = [x, y, w, h]; $('hud').style.setProperty('--sw', w + 'px'); Object.assign($('sidebox').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-    const r = Math.min(ratio, 1.5); side.rt?.dispose(); side.rt = new THREE.WebGLRenderTarget(w * r, h * r, { type: THREE.HalfFloatType, samples: low ? 0 : 4 }); flat.m.map = side.rt.texture; flat.m.needsUpdate = true; side.cam.aspect = w / h; side.cam.updateProjectionMatrix(); side.n = 0; }
+  if (!side.on) return; const st = world.stops[G.i], at = near();
   if (side.n++ % side.every === 0) {
-    const g = world.cab.g, said = G.poi ? G.pois[G.poi - 1][2] : ''; side.k = near ? st.side || -1 : said.startsWith('A destra') ? -1 : 1; const k = side.k, c = side.cam, back = near && G.m.v < 6;
-    c.position.set(back ? .3 : -1, back ? 2.3 : 2.1, -k * (back ? 2.05 : 1.35)).applyEuler(g.rotation).add(g.position); c.rotation.set(back ? -.1 : .06, g.rotation.y - Math.PI / 2 + k * (back ? 3.0 : 1.2), 0, 'YXZ'); $('sidelab').textContent = (k > 0 ? 'Lato sinistro' : 'Lato destro') + (near ? ' · porte' : '');
+    const g = world.cab.g, said = G.poi ? G.pois[G.poi - 1][2] : ''; side.k = at ? st.side || -1 : said.startsWith('A destra') ? -1 : 1; const k = side.k, c = side.cam, back = at && G.m.v < 6;
+    c.position.set(back ? .3 : -1, back ? 2.3 : 2.1, -k * (back ? 2.05 : 1.35)).applyEuler(g.rotation).add(g.position); c.rotation.set(back ? -.1 : .06, g.rotation.y - Math.PI / 2 + k * (back ? 3.0 : 1.2), 0, 'YXZ'); $('sidelab').textContent = (back ? 'Porte, ' : 'Finestrino, ') + (k > 0 ? 'lato sinistro' : 'lato destro');
     g.visible = false; world.tram.s[0].visible = back; renderer.setRenderTarget(side.rt); renderer.render(scene, c); renderer.setRenderTarget(null); g.visible = true; world.tram.s[0].visible = false;
   }
-  const [x, y, w, h] = side.box; renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(x, innerHeight - y - h, w, h); renderer.setViewport(x, innerHeight - y - h, w, h); renderer.render(flat.s, flat.c); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.autoClear = true;
+  const [x, y, w, h] = side.box; renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(x, innerHeight - y - h, w, h); renderer.setViewport(x, innerHeight - y - h, w, h); renderer.render(flat.s, flat.c); renderer.setScissorTest(false); renderer.autoClear = true;
 }
 
 // ------------------------------------------------------------ ciclo
@@ -208,15 +220,15 @@ function frame(t) {
 }
 function step(dt, t) {
   if (mode === 'game' && !paused) { simulate(dt); } if (mode === 'finale') flyT += dt;
-  const s = G ? G.m.s : -999; world.traffic.update(dt, s, LENGTH); world.people.update(dt); world.rain.update(dt);
+  const s = G ? G.m.s : -999; world.traffic.update(dt, s, LENGTH); world.people.update(dt, camera.position); world.rain.update(dt);
   otherS += dt * 7.5; if (otherS > world.back.length - 40) otherS = 120; world.other.place(world.back, otherS, 1, x => { const p = world.back.at(x); return groundAt(world.route, p.e, p.n); });
   if (G) { world.tram.place(world.route, s); world.cab.place(world.route, s); world.tram.doors(G.open || G.done ? world.stops[G.i]?.side || -1 : 0); sound.update(mode === 'game' ? G.m.v : 0, G.m.a, world.route.curvature(s) * 18); if (mode === 'game') hud(dt); }
-  placeCamera(t); if (!low || fn++ % 2 === 0) shadows(); renderer.render(scene, camera); sideView();
+  layout(); placeCamera(t); if (!low || fn++ % 2 === 0) shadows(); renderer.setViewport(pane.x, 0, pane.w, innerHeight); renderer.render(scene, camera); sideView();
   // se il dispositivo fatica si abbassa la risoluzione, poi si tolgono le ombre
   acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
 }
 let paused = false, fixed = false;
-function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; if (!$('hud').hidden) deskH = G?.ride ? 60 : $('desk').offsetHeight; camera.updateProjectionMatrix(); }
+function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); pane.x = 0; pane.w = innerWidth; side.on = false; $('sidebox').hidden = true; $('hud').classList.remove('side', 'solo'); camera.aspect = innerWidth / innerHeight; if (!$('hud').hidden) deskH = G?.ride ? 60 : $('desk').offsetHeight; camera.updateProjectionMatrix(); }
 
 // ------------------------------------------------------------ comandi
 function bind() {
@@ -244,7 +256,7 @@ async function boot() {
   world = { route, back, stops, all: stops, mouth: { name: 'Via dell’Indipendenza', say: 'Via dell’Indipendenza', s: 1962 - HALF }, end: data.route.end, lim: limits(route) }; world.sky = buildSky(scene);
   const gr = buildGround(scene, data, route, back); scene.add(gr.side.mesh(M.brick)); await prog(70);
   const city = buildCity(scene, data, route, M); await prog(82); city.flush(); await prog(86); buildLandmarks(scene, route, data.route.landmarks, M); await prog(90);
-  buildStops(scene, route, real, M); buildCatenary(scene, route, back, real, real[4].s - 22, M); buildTrees(scene, route, data.furniture.trees, low); world.fur = buildFurniture(scene, route, data.furniture, M); await prog(95);
+  buildStops(scene, route, real, M); buildCatenary(scene, route, back, real, real[4].s - 22, M); buildTrees(scene, route, data.furniture.trees, low); world.fur = buildFurniture(scene, route, data.furniture, M, lanterns); world.life = buildLife(scene, data, route, back, city.fronts, M); await prog(95);
   world.traffic = new Traffic(scene, route, data.furniture.cars); world.people = new People(scene, route, real, low); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
   world.rain = new Rain(scene, low); world.ground = gr.mats; setTime(time); bind(); nowText(); fetchWeather(); resize(); $('load').value = 100; $('load').hidden = true; $('drive').disabled = $('ride').disabled = $('sit').disabled = false; $('drive').textContent = 'Guida il tram';
   window.boloTram = { world, scene, camera, renderer, step, get G() { return G; }, set view(v) { view = v; }, set paused(v) { paused = v; }, set fixed(v) { fixed = v; }, set mode(v) { mode = v; }, set flyT(v) { flyT = v; }, setTime, set sky(v) { sky = v; setTime(time); }, set wx(v) { wx = v; setTime(time); nowText(); }, sunAt, nowLight, side, ring, simulate, resize, setRatio(r) { ratio = r; resize(); } };

@@ -62,7 +62,7 @@ export function buildTrees(scene, route, trees, low) {
   }
 }
 
-export function buildFurniture(scene, route, fur, M) {
+export function buildFurniture(scene, route, fur, M, lanterns = []) {
   const B = new Buf(), iron = rgb('#2f3633'), lampPos = [];
   for (const [x, y] of fur.lamps) { const e = x / 10, n = y / 10, l = route.locate(e, n); if (Math.abs(l.lat) < 2.4) continue; const z = groundAt(route, e, n); B.cyl(e, z, n, .09, .06, 5.4, 6, iron, .2, false); B.cyl(e, z + 5.4, n, .12, .3, .45, 6, rgb('#f8edc8')); B.cyl(e, z + 5.85, n, .34, .04, .25, 6, iron); lampPos.push(e, z + 5.6, -n); }
   for (const [x, y] of fur.benches) { const e = x / 10, n = y / 10, l = route.locate(e, n); if (Math.abs(l.lat) < 5) continue; const r = route.heading(l.s), z = groundAt(route, e, n); B.box(e, z + .42, n, 1.7, .07, .45, r, rgb('#8d6844')); B.box(e, z, n, 1.3, .42, .3, r, iron); }
@@ -73,11 +73,12 @@ export function buildFurniture(scene, route, fur, M) {
   let t = 0; for (const r of fur.rails) { const p = pairs(r), a = p[0], b = p[p.length - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (L < 150 || m[1] > 1420 || m[1] < 1300 || rnd(a[0], 3) < .45 || t > 5) continue; t++; const red = t % 2, col = red ? rgb('#a81e22') : rgb('#e4e6e6'), P = new Path2(p); for (let s = 8; s < Math.min(P.L - 28, 190); s += 26) { const q = P.at(s), w = P.at(s + 25), an = Math.atan2(w[1] - q[1], w[0] - q[0]), c = [(q[0] + w[0]) / 2, (q[1] + w[1]) / 2]; B.box(c[0], .5, c[1], 25.2, 3.4, 2.8, an, col); B.box(c[0], 2, c[1], 23, .9, 2.86, an, rgb('#1d2226')); B.box(c[0], 1.1, c[1], 25.2, .35, 2.84, an, red ? rgb('#ddd') : rgb('#1a5a3c')); } }
   scene.add(B.mesh(M.plain));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lampPos, 3)); const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d'), rg = x.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,214,140,1)'); rg.addColorStop(.25, 'rgba(255,186,96,.45)'); rg.addColorStop(1, 'rgba(255,160,60,0)'); x.fillStyle = rg; x.fillRect(0, 0, 64, 64);
-  const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 4.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); scene.add(halo);
+  const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(lanterns, 3));
+  const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 4.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); scene.add(halo); const small = new THREE.Points(gl, halo.material.clone()); small.material.size = 2; scene.add(small); // lanterne sotto i portici
   // chiazze di luce a terra sotto i lampioni
   const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halo.material.map, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 }), lampPos.length / 3), d = new THREE.Object3D();
   for (let i = 0; i < pool.count; i++) { d.position.set(lampPos[i * 3], lampPos[i * 3 + 1] - 5.55, lampPos[i * 3 + 2]); d.updateMatrix(); pool.setMatrixAt(i, d.matrix); } pool.frustumCulled = false; pool.visible = false; scene.add(pool);
-  return { halo, pool };
+  return { halo, pool, small };
 }
 class Path2 { constructor(p) { this.p = p; this.c = [0]; for (let i = 1; i < p.length; i++) this.c.push(this.c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); this.L = this.c[p.length - 1]; } at(s) { let i = 0; while (i < this.c.length - 2 && this.c[i + 1] < s) i++; const a = this.p[i], b = this.p[i + 1], L = this.c[i + 1] - this.c[i] || 1, t = (s - this.c[i]) / L; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / L, (b[1] - a[1]) / L]; } }
 
@@ -102,29 +103,6 @@ export class Traffic {
       const want = Math.min(a.max, Math.max(0, gap * .7)); a.v += Math.max(-5 * dt, Math.min(1.8 * dt, want - a.v)); a.s += Math.max(0, a.v) * dt; if (a.s > a.k.P.L) a.s = 0;
       const p = a.k.P.at(a.s), q = a.k.P.at(Math.min(a.k.P.L, a.s + 3)), h = Math.atan2(q[1] - p[1], q[0] - p[0]) || Math.atan2(p[3], p[2]), e = p[0] - Math.sin(h) * a.k.lat, nn = p[1] + Math.cos(h) * a.k.lat; this.d.position.set(e, groundAt(this.route, e, nn), -nn); this.d.rotation.y = h; const f = Math.min(1, a.s / 6, (a.k.P.L - a.s) / 6); this.d.scale.setScalar(Math.max(.01, f)); this.d.updateMatrix(); this.mesh.setMatrixAt(i, this.d.matrix);
     }); this.mesh.instanceMatrix.needsUpdate = true;
-  }
-}
-
-// Passanti sui marciapiedi, sotto i portici e in attesa alle fermate
-export class People {
-  constructor(scene, route, stops, low) {
-    const PZ = low ? 45 : 90, B = new Buf(), w = [1, 1, 1], skin = rgb('#d3a384'), dark = rgb('#2b2c33'); B.cyl(0, .78, 0, .17, .23, .62, 7, w); B.cyl(0, 1.4, 0, .08, .08, .1, 6, skin); B.lathe(0, 1.48, 0, [[.07, 0], [.12, .06], [.12, .18], [.05, .27]], 7, skin); B.lathe(0, 1.58, -.015, [[.128, 0], [.13, .1], [.05, .19]], 7, rgb('#3a2a20')); for (const s of [-1, 1]) B.cyl(0, .8, s * .26, .045, .06, .56, 5, w);
-    const L = new Buf(); L.cyl(0, -.82, 0, .06, .09, .84, 5, dark); L.box(.06, -.84, 0, .24, .08, .1, 0, rgb('#1a1a1a'));
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), N = (low ? 150 : 280) + PZ; this.N = N; this.body = new THREE.InstancedMesh(B.mesh(null).geometry, m, N); this.legs = new THREE.InstancedMesh(L.mesh(null).geometry, m, N * 2); for (const q of [this.body, this.legs]) { q.frustumCulled = false; scene.add(q); } this.body.castShadow = this.legs.castShadow = true;
-    this.route = route; this.p = []; const cols = ['#31465e', '#8c2f2a', '#d8cdb8', '#3c4a3b', '#b98a3e', '#26262b', '#7a7f86', '#a85f6b', '#e6e2da'], c = new THREE.Color();
-    for (let i = 0; i < N; i++) { if (i >= N - PZ) { const g = Math.floor(i / 3); let e = -4 + 82 * rnd(g, 2), n = -92 + 76 * rnd(g, 4); if (i % 5 === 0) { e = -4 + 22 * rnd(i, 2); n = 8 + 40 * rnd(i, 4); } if (n > -44 && n < 40 && e > 15) n = -48 - 40 * rnd(i, 5); if (Math.hypot(e - 5, n + 4) < 9) e -= 13; const walk = rnd(g, 6) > .45; this.p.push({ e: e + (i % 3) * .75, n: n + (i % 2) * .6, d: rnd(g, 8) * 6.28 + (walk ? 0 : (i % 3) * 2.1), v: walk ? .9 : 0, h: .9 + .16 * rnd(i, 8), f: rnd(i, 9) * 6, r: 6 + 10 * rnd(g, 3) }); this.body.setColorAt(i, c.set(cols[i * 7 % 9])); this.legs.setColorAt(i * 2, c.set('#fff')); this.legs.setColorAt(i * 2 + 1, c); continue; } const wait = i < stops.length * 7; let s, lat; if (wait) { const t = stops[i / 7 | 0]; s = t.s - 14 + 30 * rnd(i); lat = t.side * (2.5 + 1.4 * rnd(i, 1)); } else { s = (rnd(i, 2) < .75 ? 1930 + 1000 * rnd(i, 3) : 250 + 1650 * rnd(i, 3)); lat = (rnd(i, 4) < .5 ? -1 : 1); lat *= s > 1930 ? (lat > 0 ? 7.6 : 4.4) + 2.4 * rnd(i, 5) : 12.5 + 1.2 * rnd(i, 5); }
-      this.p.push({ s, lat, v: wait ? 0 : (rnd(i, 6) < .5 ? -1 : 1) * (.9 + .6 * rnd(i, 7)), h: .9 + .16 * rnd(i, 8), f: rnd(i, 9) * 6, wait }); this.body.setColorAt(i, c.set(cols[i % 9])); this.legs.setColorAt(i * 2, c.set('#fff')); this.legs.setColorAt(i * 2 + 1, c); }
-    const U = new Buf(); U.lathe(0, 1.93, 0, [[.58, 0], [.45, .14], [.2, .25], [.01, .3]], 8, w); U.cyl(.0, 1.25, 0, .012, .012, .95, 4, dark);
-    this.umb = new THREE.InstancedMesh(U.mesh(null).geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide }), N); this.umb.frustumCulled = false; this.umb.visible = false; scene.add(this.umb); const zero = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) { this.umb.setMatrixAt(i, zero); this.umb.setColorAt(i, c.set(['#1f2a3c', '#7b1f1c', '#22242a', '#30543f', '#c9a227', '#54708f'][i % 6])); }
-    this.d = new THREE.Object3D(); this.d.rotation.order = 'YXZ'; this.t = 0;
-  }
-  update(dt) {
-    this.t += dt; const d = this.d; this.p.forEach((p, i) => {
-      let a, h; if (p.e !== undefined) { const w = Math.sin(this.t * p.v / p.r + p.f); a = { e: p.e + Math.cos(p.d) * w * p.r * .4, n: p.n + Math.sin(p.d) * w * p.r * .4 }; h = p.d + (Math.cos(this.t * p.v / p.r + p.f) < 0 ? Math.PI : 0); } else if (p.to !== undefined) { const g = p.to - p.lat, k = Math.sign(g) * Math.min(Math.abs(g), p.sp * dt); p.lat += k; p.go = k !== 0; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dx, -a.dn) + (g < 0 || (!k && p.lat < 0) ? Math.PI : 0); } else { p.s += p.v * dt; if (p.s > 2940) p.s = 1930; if (p.s < 200) p.s = 1900; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.wait ? -Math.sign(p.lat) * 1.57 : p.v < 0 ? Math.PI : 0); } const y = groundAt(this.route, a.e, a.n) + (p.wait ? .28 : 0), sw = p.to !== undefined ? (p.go ? Math.sin(this.t * 5 * Math.max(1.4, p.sp)) * .7 : 0) : p.wait || !p.v ? 0 : Math.sin(this.t * 6.5 * Math.abs(p.v) + p.f) * .55;
-      d.position.set(a.e, y, -a.n); d.rotation.set(0, h, 0); d.scale.setScalar(p.h); d.updateMatrix(); this.body.setMatrixAt(i, d.matrix);
-      for (const k of [0, 1]) { const o = (k ? 1 : -1) * .095; d.position.set(a.e - Math.sin(h) * o, y + .84 * p.h, -(a.n + Math.cos(h) * o)); d.rotation.set(0, h, k ? sw : -sw); d.updateMatrix(); this.legs.setMatrixAt(i * 2 + k, d.matrix); }
-      if (this.umb.visible && i % 3) { d.position.set(a.e + Math.cos(h) * .12, y, -(a.n + Math.sin(h) * .12)); d.rotation.set(0, h, 0); d.updateMatrix(); this.umb.setMatrixAt(i, d.matrix); }
-    }); this.umb.instanceMatrix.needsUpdate = true; this.body.instanceMatrix.needsUpdate = this.legs.instanceMatrix.needsUpdate = true;
   }
 }
 
