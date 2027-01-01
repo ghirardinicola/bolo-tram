@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Buf, rgb, pairs } from './geo.js';
 import { BRIDGE, hump, groundAt, rnd } from './route.js';
-import { facadeMeshes, frontOf, majani, upperFront } from './facades.js';
+import { facadeMeshes, frontOf, majani, terrace, upperFront } from './facades.js';
+import { Face } from './landmarks.js';
 import { groundTexture, label } from './textures.js';
 
 // Gli intonaci di Bologna: rossi, aranci, ocra, gialli caldi
@@ -51,11 +52,11 @@ export function buildCity(scene, data, route, M) {
     const y0 = b.d < 22 ? groundAt(route, ...(() => { const q = route.at(loc.s, Math.sign(loc.lat) * 9); return [q.e, q.n]; })()) : 0, H = h + y0;
     let area = 0; for (let i = 0; i < m; i++) { const a = ring[i], q = ring[(i + 1) % m]; area += (a[0] * q[1] - q[0] * a[1]) / 2; }
     const t = b.t, tower = area < 110 && h > 24 && cn < 1040;
-    const pal = tower ? [WHITE] : t === 2 ? NEW : t === 3 ? OFF : t === 4 ? SHED : t === 6 ? [WHITE] : OLD, col = pal[b.c % pal.length], gcol = t === 6 ? TERRA : col, band = b.sp === 'stagni' ? 1.9 : 0;
+    const pal = tower ? [WHITE] : t === 2 ? NEW : t === 3 ? OFF : t === 4 ? SHED : t === 6 ? [WHITE] : OLD, col = b.k ? rgb(b.k) : pal[b.c % pal.length], gcol = t === 6 ? TERRA : col, band = 0, low = b.sp === 'terrazza';
     if (tower) { towerBlock(B, ring, h, ce, cn, b); continue; }
     if (b.sp === 'majani') { majani(B, ring, H); continue; }
     const up = B['up' + t], bay = BAY[t], old = t === 0 || t === 1 || t === 5 || t === 6;
-    const gh = h < 7 ? 0 : old ? (b.p ? 5.3 : 4.6) : 4.1, fh = old ? (t === 1 || t === 6 ? 4.3 : 3.9) : t === 3 ? 3.5 : 3.15, corn = h > 7 ? (old ? .9 : .5) : .2;
+    const gh = low ? h - .2 : h < 7 ? 0 : old ? (b.p ? 5.3 : 4.6) : 4.1, fh = old ? (t === 1 || t === 6 ? 4.3 : 3.9) : t === 3 ? 3.5 : 3.15, corn = h > 7 ? (old ? .9 : .5) : .2;
     const floors = Math.max(1, Math.round((h - gh - corn - band) / fh)), yTop = H - corn;
     for (let i = 0; i < m; i++) {
       const a = ring[i], q = ring[(i + 1) % m], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < .05) continue;
@@ -67,7 +68,7 @@ export function buildCity(scene, data, route, M) {
       const bays = Math.round(L / bay), U = Math.floor(rnd(ce, i) * 4) / 4;
       if (bays < 1) { wall(B.plain, 0, L, 0, H, 0, 0, L / 4, H / 4); continue; }
       const port = b.p && b.p[i];
-      if (b.sp && frontOf(b.sp, B, a, q, H, route)) continue;
+      if (b.sp && frontOf(b.sp, B, a, q, H, route, y0)) continue;
       if (gh) {
         if (port) { arcade(B, a, q, y0, gh, gcol, { stone: t === 1 || t === 6 }); }
         else {
@@ -82,6 +83,7 @@ export function buildCity(scene, data, route, M) {
         }
       }
       if (b.d < 24) { const mid = P(L / 2, 0); const f = route.locate(mid[0], -mid[2]); if (Math.abs(f.lat) < 24) fronts.push({ s: f.s, lat: f.lat, a, dx, dn, L, nx, nn, y: y0 + gh, port, y0 }); }
+      if (low) { if (L > 6) terrace(B.plain, new Face(a, q), H); continue; }
       if (band) wall(B.plain, 0, L, yTop - band, yTop, 0, 0, L / 4, .5);
       wall(up, 0, L, y0 + gh, yTop - band, U, gh ? 0 : 0, U + bays / 4, floors / 2);
       if (b.sp) upperFront(b.sp, scene, B, a, q, y0 + gh, yTop, route);

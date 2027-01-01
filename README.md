@@ -33,10 +33,13 @@ Modellati a mano sulle piante reali: Nettuno, San Petronio, Palazzo d'Accursio, 
 Palazzo dei Notai, San Pietro, le Due Torri, Porta Galliera, la scalinata del Pincio, Garibaldi, il Sacro Cuore
 e l'atrio della stazione.
 
-Ricostruiti da descrizioni scritte, non da foto, lungo via dell'Indipendenza: Arena del Sole (tre arcate su colonne
-binate, iscrizione, Apollo in cima), Palazzina Majani, Grand Hotel Majestic, Casa Stagni, San Benedetto, Palazzo
-Maccaferri, palazzi Cavalieri, Finzi e Treves. Gli elementi principali seguono le fonti (Wikipedia, Bologna Welcome,
-gaiaitalia.com, guidobarbi.it); proporzioni, dettagli minori e molte tinte sono stimati.
+Da foto vere, raddrizzate e stese sulle facciate di via dell'Indipendenza: San Benedetto, Casa Stagni, Palazzo del Monte
+di Pietà, Arena del Sole con le sue statue, Palazzina Majani e il palazzo davanti alla scalinata del Pincio. Autori e
+licenze sono in [facades/CREDITS.md](facades/CREDITS.md). Il fianco di Casa Stagni sulla via è la foto del fronte su via
+Rizzoli specchiata; i lati di Majani ripetono il suo fronte; il palazzo davanti al Pincio ripete due campate. Dalle foto
+vengono anche la rampa balaustrata del Pincio, le ali basse dell'Arena e le tinte di una decina di palazzi.
+
+Ricostruiti da descrizioni scritte, non da foto: Grand Hotel Majestic, Palazzo Maccaferri, palazzi Cavalieri, Finzi e Treves.
 
 Stimati: le altezze dove mancano nei dati, e colori e disegno delle facciate, che sono generati per stile ed epoca.
 Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
@@ -47,12 +50,15 @@ Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie d
 - `src/tram.js` modello del tram, cabina, dinamica di marcia
 - `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi di via dell'Indipendenza · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, persone, cielo
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
-- `data/` dati già pronti · `tools/` script Python che li rigenerano
+- `facades/` facciate dalle foto · `data/` dati già pronti · `tools/` script Python che li rigenerano
 
 ```bash
 pip install pyarrow shapely numpy
 python3 tools/fetch_overture.py .cache
 python3 tools/build_city.py .cache
+python3 tools/apply_photos.py
 ```
+
+Per rifare le texture: `python3 tools/build_facades.py cartella_foto` (servono `opencv-python-headless` e `numpy`).
 
 Three.js 0.170 è in `vendor/` (licenza MIT). I dati in `data/` derivano da OpenStreetMap e sono sotto licenza ODbL.
