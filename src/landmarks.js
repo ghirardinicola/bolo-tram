@@ -6,7 +6,7 @@ import { label } from './textures.js';
 const W = [1, 1, 1], MARBLE = rgb('#e6dccb'), PINK = rgb('#d3a593'), SAND = rgb('#d9c9a8'), DARK = rgb('#2a221d'), GREY = rgb('#9c968c');
 
 // Sistema locale di una facciata: u lungo il muro, y quota, d verso l'esterno
-class Face {
+export class Face {
   constructor(a, b) { this.a = a; this.L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.dx = (b[0] - a[0]) / this.L; this.dn = (b[1] - a[1]) / this.L; this.r = Math.atan2(this.dn, this.dx); this.N = [this.dn, 0, this.dx]; }
   p(u, y, d = 0) { return [this.a[0] + this.dx * u + this.dn * d, y, -(this.a[1] + this.dn * u - this.dx * d)]; }
   box(B, u, y, d, w, h, t, c, sc = .25) { const q = this.p(u, 0, d); B.box(q[0], y, -q[2], w, h, t, this.r, c, sc); }

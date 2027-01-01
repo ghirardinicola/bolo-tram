@@ -128,6 +128,9 @@ trainplat = [flat(p.simplify(.3).exterior.coords[:-1]) for i in infra if i['clas
 LAND = {'Palazzo Re Enzo', 'Salone della Podestà', "Torre dell'Arengo", 'Torre Lambertini', "Palazzo d'Accursio", "Torre dell'Orologio",
         'Palazzo dei Notai', 'Basilica di San Petronio', 'Cattedrale di San Pietro', 'Asinelli', 'Garisenda', 'Porta Galliera',
         'Chiesa del Sacro Cuore di Gesù', 'Bologna Centrale', 'Castello di Galliera'}
+# edifici con un prospetto dedicato in src/facades.js: un punto interno alla pianta e, se nota, l'altezza
+SPECIAL = {'arena': ((100, 596), 16), 'majani': ((-10, 133), 12.7), 'majestic': ((20, 221), 23), 'benedetto': ((142, 822), 12.6),
+           'maccaferri': ((171, 846), 20.3), 'treves': ((57, 415), 19), 'stagni': ((14, 76), 20)}
 items, seen = [], set()
 for b in bld:
     if b['is_underground'] or (b['level'] or 0) < 0: continue
@@ -143,6 +146,7 @@ for b in bld:
                 or any(c.distance(Point(q)) < r for q, r in (((131.5, 614), 6), ((170, 631), 6), ((234, 1062), 9)))
                 or (-30 < c.x < -4 and -85 < c.y < 10 and g.area < 400)): continue
         h, fl = b['height'], b['num_floors']
+        height_known = bool(h or fl)
         old = c.y < 1040 and c.x < 560          # dentro le mura
         r = hsh(round(c.x), round(c.y)); cls = b['class']
         if old:
@@ -164,7 +168,12 @@ for b in bld:
         else:
             st = 3 if g.area > 1400 and h > 12 or h > 42 else 4 if g.area > 1500 or cls in ('industrial', 'retail', 'warehouse') else 2
             if c.y < 1230 or (r > .72 and h < 20 and c.y > 1480 and c.x < 420): st = 0 if st == 2 else st
-        items.append({'g': g, 'h': h, 'st': st, 'd': d, 'n': b['n'], 'old': old, 'cls': cls, 'r': r})
+        sp = next((k for k, (q, _) in SPECIAL.items() if g.contains(Point(q))), None)
+        if old and d < 20 and 330 < c.y < 1012 and g.area > 90 and not height_known:
+            # isolati aperti con la via negli anni 1880: fronti omogenei, in stile neorinascimentale
+            h, st = 18.5 + 1.6 * r, 1 if r > .25 else 0
+        if sp: h = SPECIAL[sp][1]; st = {'treves': 6, 'maccaferri': 1, 'majestic': 1}.get(sp, 0); print('speciale', sp, round(g.area), round(h))
+        items.append({'sp': sp, 'g': g, 'h': h, 'st': st, 'd': d, 'n': b['n'], 'old': old, 'cls': cls, 'r': r})
 print('edifici', len(items))
 tree = STRtree([i['g'] for i in items])
 cov_tree = STRtree(covered)
@@ -207,7 +216,7 @@ for idx, it in enumerate(items):
     try: inr = shapely.maximum_inscribed_circle(g, tolerance=.5).length
     except Exception: inr = 2
     roof, rise = [], 0
-    if it['st'] in (0, 1, 2, 5) and h < 32 and inr > 1.6:
+    if it['st'] in (0, 1, 2, 5, 6) and h < 32 and inr > 1.6:
         off = min(inr * .9, 7)
         rise = off * (.42 if it['old'] else .36)
         ins = g.buffer(-off, join_style='mitre', mitre_limit=3).simplify(.3)
@@ -215,6 +224,7 @@ for idx, it in enumerate(items):
         if not roof: rise = 0
     rec = {'h': dm(h), 't': it['st'], 'c': int(it['r'] * 997), 'r': flat(ring), 'b': base, 'd': int(it['d'])}
     if any(port): rec['p'] = port
+    if it['sp']: rec['sp'] = it['sp']
     if roof: rec['i'] = roof; rec['z'] = dm(rise)
     hol = [flat(x.simplify(.5).coords[:-1]) for x in g.interiors if Polygon(x).area > 12]
     if hol: rec['o'] = hol

@@ -33,6 +33,11 @@ Modellati a mano sulle piante reali: Nettuno, San Petronio, Palazzo d'Accursio, 
 Palazzo dei Notai, San Pietro, le Due Torri, Porta Galliera, la scalinata del Pincio, Garibaldi, il Sacro Cuore
 e l'atrio della stazione.
 
+Ricostruiti da descrizioni scritte, non da foto, lungo via dell'Indipendenza: Arena del Sole (tre arcate su colonne
+binate, iscrizione, Apollo in cima), Palazzina Majani, Grand Hotel Majestic, Casa Stagni, San Benedetto, Palazzo
+Maccaferri, palazzi Cavalieri, Finzi e Treves. Gli elementi principali seguono le fonti (Wikipedia, Bologna Welcome,
+gaiaitalia.com, guidobarbi.it); proporzioni, dettagli minori e molte tinte sono stimati.
+
 Stimati: le altezze dove mancano nei dati, e colori e disegno delle facciate, che sono generati per stile ed epoca.
 Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
 
@@ -40,7 +45,7 @@ Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie d
 
 - `src/main.js` ciclo di gioco, camera, comandi, punteggio
 - `src/tram.js` modello del tram, cabina, dinamica di marcia
-- `src/city.js` edifici, portici, suolo, binari · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, persone, cielo
+- `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi di via dell'Indipendenza · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, persone, cielo
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
 - `data/` dati già pronti · `tools/` script Python che li rigenerano
 

@@ -118,6 +118,17 @@ function medieval() { // mattone con bifore
   }
   return p.texture();
 }
+function terracotta() { // mattone a vista con cornici, timpani e fasce in cotto
+  const p = new Pad(1024, 512), C = '#c98a63', D = '#b57450'; bricks(p, 0, 0, 1024, 512, 16, 5); p.noise(.12, 2);
+  for (let f = 0; f < 2; f++) {
+    p.rect(0, f * 256, 1024, 26, C, 128); for (let x = 0; x < 1024; x += 32) { p.rect(x + 8, f * 256 + 7, 16, 12, D, 128); p.shade(x + 8, f * 256 + 17, 16, 3, .25); } p.shade(0, f * 256 + 26, 1024, 6, .3);
+    for (let b = 0; b < 4; b++) { const x = b * 256 + 86, y = f * 256 + 78, w = 84, h = 142, s = 51 + f * 4 + b;
+      p.rect(x - 18, y - 14, w + 36, h + 16, C, 128); p.rect(x - 24, y - 24, w + 48, 11, D, 128); p.shade(x - 24, y - 13, w + 48, 4, .3);
+      if (f === 1) p.arch(x - 6, y - 52, w + 12, 30, C, 128); p.rect(x - 24, y + h + 2, w + 48, 10, D, 128); p.shade(x - 22, y + h + 12, w + 44, 5, .3);
+      pane(p, x, y, w, h, s); p.shade(x, y, w, 9, .45); if (rnd(s, 2) < .35) { shutter(p, x, y, w / 2 - 1, h, PERS[s % 5]); shutter(p, x + w / 2 + 1, y, w / 2 - 1, h, PERS[s % 5]); } }
+  }
+  return p.texture();
+}
 function shops(old) { // piano terra, quattro campate
   const p = new Pad(1024, 320); p.rect(0, 0, 1024, 320, '#fff', 255); p.noise(.12);
   p.rect(0, 288, 1024, 32, '#9d958a', 128);
@@ -189,7 +200,7 @@ export function facadeMaterial(map, { rough = .92, glow = 1 } = {}) {
 export function makeMaterials() {
   const f = (t, o) => facadeMaterial(t, o);
   return {
-    up0: f(historic(false)), up1: f(historic(true)), up2: f(condo()), up3: f(office(), { rough: .5 }), up4: f(shed()), up5: f(medieval()),
+    up0: f(historic(false)), up1: f(historic(true)), up2: f(condo()), up3: f(office(), { rough: .5 }), up4: f(shed()), up5: f(medieval()), up6: f(terracotta()),
     shopOld: f(shops(true), { glow: 1.6 }), shopNew: f(shops(false), { glow: 1.6 }), plain: f(plain()), brick: f(brick()), roof: f(roof()),
   };
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Buf, rgb, pairs } from './geo.js';
 import { BRIDGE, hump, groundAt, rnd } from './route.js';
+import { facadeMeshes, frontOf, majani, upperFront } from './facades.js';
 import { groundTexture, label } from './textures.js';
 
 // Gli intonaci di Bologna: rossi, aranci, ocra, gialli caldi
@@ -9,14 +10,15 @@ const NEW = ['#c8a37e', '#b8795a', '#d5c3a4', '#a9654b', '#cdb08a', '#bf8f6c', '
 const OFF = ['#c9cbc8', '#b9b2a6', '#aeb4b5', '#c6b9a4'].map(c => rgb(c));
 const SHED = ['#cfc8ba', '#b9a48c', '#c2c2bd', '#a8785f'].map(c => rgb(c));
 const STONE = rgb('#d8ccb4'), WHITE = [1, 1, 1];
-const BAY = [3.3, 3.8, 3.4, 3, 4, 3.8];
+const TERRA = rgb('#c98a63');
+const BAY = [3.3, 3.8, 3.4, 3, 4, 3.8, 3.6];
 
 const scaleC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 // Portico: arcata vera davanti, parete di fondo con le vetrine, soffitto in ombra
-function arcade(B, a, b, y0, top, col, { depth = 3.9, inside = true, stone = false } = {}) {
+export function arcade(B, a, b, y0, top, col, { depth = 3.9, inside = true, stone = false, bays = 0, pier = .42 } = {}) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dn = (b[1] - a[1]) / L, nx = dn, nn = -dx;
-  const n = Math.max(1, Math.round(L / 3.9)), w = L / n, pw = Math.min(.42, w * .14), T = .55, half = w / 2 - pw, ys = top - 1.0 - Math.min(half, 1.55), rise = Math.min(half, 1.55), N = [nx, 0, -nn];
+  const n = bays || Math.max(1, Math.round(L / 3.9)), w = L / n, pw = bays ? pier : Math.min(.42, w * .14), T = .55, half = w / 2 - pw, rise = bays ? half : Math.min(half, 1.55), ys = top - (bays ? .5 : 1) - rise, N = [nx, 0, -nn];
   const P = (u, y, d = 0) => [a[0] + dx * u - nx * d, y0 + y, -(a[1] + dn * u - nn * d)];
   const pl = B.plain, pc = stone ? STONE : col, dark = scaleC(col, .62), SEG = 7;
   for (let k = 0; k < n; k++) {
@@ -36,7 +38,7 @@ function arcade(B, a, b, y0, top, col, { depth = 3.9, inside = true, stone = fal
   }
   if (!inside) return;
   const u = Math.max(1, Math.round(L / 4.2)) / 4;
-  B.shopOld.quad(P(0, 0, depth), P(L, 0, depth), P(L, top - .3, depth), P(0, top - .3, depth), rnd(a[0]) * 4 | 0, 0, (rnd(a[0]) * 4 | 0) + u, 1, scaleC(col, .8), N);
+  B.shopOld.quad(P(0, 0, depth), P(L, 0, depth), P(L, top - .25, depth), P(0, top - .25, depth), rnd(a[0]) * 4 | 0, 0, (rnd(a[0]) * 4 | 0) + u, 1, scaleC(col, .8), N);
   pl.quad(P(0, top - .25, depth), P(L, top - .25, depth), P(L, top - .25, 0), P(0, top - .25, 0), 0, 0, L / 4, 1, scaleC(rgb('#e9ddc4'), .6), [0, -1, 0]);
 }
 
@@ -49,11 +51,12 @@ export function buildCity(scene, data, route, M) {
     const y0 = b.d < 22 ? groundAt(route, ...(() => { const q = route.at(loc.s, Math.sign(loc.lat) * 9); return [q.e, q.n]; })()) : 0, H = h + y0;
     let area = 0; for (let i = 0; i < m; i++) { const a = ring[i], q = ring[(i + 1) % m]; area += (a[0] * q[1] - q[0] * a[1]) / 2; }
     const t = b.t, tower = area < 110 && h > 24 && cn < 1040;
-    const pal = tower ? [WHITE] : t === 2 ? NEW : t === 3 ? OFF : t === 4 ? SHED : OLD, col = pal[b.c % pal.length];
+    const pal = tower ? [WHITE] : t === 2 ? NEW : t === 3 ? OFF : t === 4 ? SHED : t === 6 ? [WHITE] : OLD, col = pal[b.c % pal.length], gcol = t === 6 ? TERRA : col, band = b.sp === 'stagni' ? 1.9 : 0;
     if (tower) { towerBlock(B, ring, h, ce, cn, b); continue; }
-    const up = B['up' + t], bay = BAY[t], old = t === 0 || t === 1 || t === 5;
-    const gh = h < 7 ? 0 : old ? (b.p ? 5.3 : 4.6) : 4.1, fh = old ? (t === 1 ? 4.3 : 3.9) : t === 3 ? 3.5 : 3.15, corn = h > 7 ? (old ? .9 : .5) : .2;
-    const floors = Math.max(1, Math.round((h - gh - corn) / fh)), yTop = H - corn;
+    if (b.sp === 'majani') { majani(B, ring, H); continue; }
+    const up = B['up' + t], bay = BAY[t], old = t === 0 || t === 1 || t === 5 || t === 6;
+    const gh = h < 7 ? 0 : old ? (b.p ? 5.3 : 4.6) : 4.1, fh = old ? (t === 1 || t === 6 ? 4.3 : 3.9) : t === 3 ? 3.5 : 3.15, corn = h > 7 ? (old ? .9 : .5) : .2;
+    const floors = Math.max(1, Math.round((h - gh - corn - band) / fh)), yTop = H - corn;
     for (let i = 0; i < m; i++) {
       const a = ring[i], q = ring[(i + 1) % m], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < .05) continue;
       const nb = b.b[i] / 10; if (nb >= h - .3) continue;
@@ -64,21 +67,24 @@ export function buildCity(scene, data, route, M) {
       const bays = Math.round(L / bay), U = Math.floor(rnd(ce, i) * 4) / 4;
       if (bays < 1) { wall(B.plain, 0, L, 0, H, 0, 0, L / 4, H / 4); continue; }
       const port = b.p && b.p[i];
+      if (b.sp && frontOf(b.sp, B, a, q, H, route)) continue;
       if (gh) {
-        if (port) { arcade(B, a, q, y0, gh, col, { stone: t === 1 }); }
+        if (port) { arcade(B, a, q, y0, gh, gcol, { stone: t === 1 || t === 6 }); }
         else {
           // chi svolta l'angolo trova il portico aperto anche di lato
           const pr = b.p && b.p[(i + m - 1) % m], nx2 = b.p && b.p[(i + 1) % m], D = 3.9; let s0 = 0, s1 = L;
           const A = u => [a[0] + dx * u, a[1] + dn * u];
-          if (pr && L > D + 1) { arcade(B, A(0), A(D), y0, gh, col, { inside: false }); s0 = D; }
-          if (nx2 && L > s0 + D + 1) { arcade(B, A(L - D), A(L), y0, gh, col, { inside: false }); s1 = L - D; }
+          if (pr && L > D + 1) { arcade(B, A(0), A(D), y0, gh, gcol, { inside: false }); s0 = D; }
+          if (nx2 && L > s0 + D + 1) { arcade(B, A(L - D), A(L), y0, gh, gcol, { inside: false }); s1 = L - D; }
           const k = Math.max(1, Math.round((s1 - s0) / 4.2)) / 4;
-          if (near) wall(old ? B.shopOld : B.shopNew, s0, s1, y0, y0 + gh, U, 0, U + k, 1); else wall(up, s0, s1, y0, y0 + gh, U, 0, U + (s1 - s0) / bay / 4, .5);
+          if (near) wall(old ? B.shopOld : B.shopNew, s0, s1, y0, y0 + gh, U, 0, U + k, 1, gcol); else wall(up, s0, s1, y0, y0 + gh, U, 0, U + (s1 - s0) / bay / 4, .5);
           if (y0 > .1) wall(B.plain, 0, L, 0, y0, 0, 0, L / 4, 1, STONE);
         }
       }
       if (b.d < 24) { const mid = P(L / 2, 0); const f = route.locate(mid[0], -mid[2]); if (Math.abs(f.lat) < 24) fronts.push({ s: f.s, lat: f.lat, a, dx, dn, L, nx, nn, y: y0 + gh, port, y0 }); }
-      wall(up, 0, L, y0 + gh, yTop, U, gh ? 0 : 0, U + bays / 4, floors / 2);
+      if (band) wall(B.plain, 0, L, yTop - band, yTop, 0, 0, L / 4, .5);
+      wall(up, 0, L, y0 + gh, yTop - band, U, gh ? 0 : 0, U + bays / 4, floors / 2);
+      if (b.sp) upperFront(b.sp, scene, B, a, q, y0 + gh, yTop, route);
       if (b.d < 60 && h > 7) { // cornicione e marcapiano
         const e = old ? .5 : .18, c1 = old ? scaleC(STONE, .95) : scaleC(col, .9);
         const strip = (y, hh, e) => { B.plain.quad(P(-e * .5, y, e), P(L + e * .5, y, e), P(L + e * .5, y + hh, e), P(-e * .5, y + hh, e), 0, 0, L / 4, .1, c1, N); B.plain.quad(P(0, y, 0), P(L, y, 0), P(L, y, e), P(0, y, e), 0, 0, L / 4, .1, scaleC(c1, .5), [0, -1, 0]); B.plain.quad(P(-e * .5, y + hh, e), P(L + e * .5, y + hh, e), P(L, y + hh, 0), P(0, y + hh, 0), 0, 0, L / 4, .1, c1, [0, 1, 0]); };
@@ -109,7 +115,7 @@ export function buildCity(scene, data, route, M) {
   }
   for (const k in F) { const m = F[k].mesh(M[k], { cast: false, receive: false }); if (m) { m.frustumCulled = false; scene.add(m); } }
 
-  signs(scene, data.furniture.shops, fronts);
+  signs(scene, data.furniture.shops, fronts); for (const m of facadeMeshes) scene.add(m);
   return { chunks, flush() { for (const [k, c] of chunks) for (const n in c) { const m = c[n].mesh(M[n], { cast: k < 100 }); if (m) scene.add(m); } } };
 }
 
