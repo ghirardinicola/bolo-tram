@@ -15,8 +15,9 @@ python3 -m http.server 8000
 
 | Comando | Tastiera | Touch |
 |---|---|---|
-| Leva di marcia e freno | frecce su/giù, `W` `S` | leva a destra |
-| Freno di emergenza | spazio | posizione EM |
+| Marcia (leva gialla a sinistra) | freccia su, `W` | trascinare in su |
+| Freno (leva rossa a destra) | freccia giù, `S` | trascinare in giù |
+| Freno di emergenza | spazio | leva rossa su EM |
 | Porte | `P` | Porte |
 | Campana | `B` | Campana |
 | Cambia vista | `V` | Vista |
@@ -26,6 +27,9 @@ python3 -m http.server 8000
 All'apertura l'ora e il meteo sono quelli veri di Bologna in quel momento (meteo da [Open-Meteo](https://open-meteo.com/));
 si possono anche scegliere a mano. Un riquadro mostra il lato del tram: in orizzontale sempre, in verticale alle fermate,
 con porte e banchina. Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
+
+**Da passeggero** si sceglie il posto (finestrino a sinistra, a destra o in piedi davanti) e il tram va da solo, con qualche
+racconto in più sui palazzi.
 
 ## Cosa è reale e cosa no
 
@@ -44,6 +48,9 @@ Rizzoli specchiata; i lati di Majani ripetono il suo fronte; il palazzo davanti 
 vengono anche la rampa balaustrata del Pincio, le ali basse dell'Arena e le tinte di una decina di palazzi.
 
 Ricostruiti da descrizioni scritte, non da foto: Grand Hotel Majestic, Palazzo Maccaferri, palazzi Cavalieri, Finzi e Treves.
+
+Il tram riprende dalle foto della stampa forme e colori di quello vero (bronzo, porte rosso scuro, musetto nero); nessuna
+foto è inclusa nel gioco. L'interno è immaginato: non ho trovato foto utilizzabili come riferimento.
 
 Stimati: le altezze dove mancano nei dati, e colori e disegno delle facciate, che sono generati per stile ed epoca.
 Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
