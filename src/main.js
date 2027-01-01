@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Path, BRIDGE, hump, groundAt } from './route.js';
 import { makeMaterials, uniforms } from './textures.js';
 import { buildCity, buildGround, signMats, signMeshes } from './city.js';
+import { loadFacades } from './facades.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildStops, buildCatenary, buildTrees, buildFurniture, buildSky, Traffic, People } from './street.js';
 import { TramBody, Cab, Motion, LENGTH, NOTCH_MIN, NOTCH_MAX } from './tram.js';
@@ -13,9 +14,9 @@ const HALF = LENGTH / 2;
 // ------------------------------------------------------------ caricamento
 const tick = () => new Promise(r => setTimeout(r, 0));
 async function loadAll() {
-  const names = ['route', 'buildings', 'far', 'ground', 'furniture'], o = {}; let n = 0;
-  await Promise.all(names.map(async k => { const r = await fetch(`data/${k}.json`); if (!r.ok) throw new Error(k); o[k] = await r.json(); $('load').value = 5 + ++n * 9; }));
-  o.route = o.route[0]; o.furniture = Object.fromEntries(o.furniture.map(f => [f.k, f.v])); return o;
+  const names = ['route', 'buildings', 'far', 'ground', 'furniture', 'facades'], o = {}; let n = 0;
+  await Promise.all(names.map(async k => { const r = await fetch(`data/${k}.json`); if (!r.ok) throw new Error(k); o[k] = await r.json(); $('load').value = 5 + ++n * 7; }));
+  o.route = o.route[0]; await loadFacades(o.facades[0]); o.furniture = Object.fromEntries(o.furniture.map(f => [f.k, f.v])); return o;
 }
 
 const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
