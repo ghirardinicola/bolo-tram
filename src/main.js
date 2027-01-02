@@ -8,6 +8,7 @@ import { buildLandmarks } from './landmarks.js';
 import { buildStops, buildCatenary, buildTrees, buildFurniture, buildSky, Traffic, Rain } from './street.js';
 import { People } from './people.js';
 import { Line, buildOver } from './line.js';
+import { Rich, FROM, TO } from './rich.js';
 import { TramBody, Cab, Motion, LENGTH, NOTCH_MIN, NOTCH_MAX } from './tram.js';
 import { Sound } from './audio.js';
 
@@ -71,7 +72,7 @@ function setTime(k) {
   world.sun = d; sunL.color.set(t.sun); sunL.intensity = t.si; hemi.color.set(t.hemi[0]); hemi.groundColor.set(t.hemi[1]); hemi.intensity = t.hemi[2]; renderer.toneMappingExposure = t.exp; uniforms.uNight.value = t.night;
   u.top.value.set(t.top); u.hor.value.set(t.hor); u.sun.value.copy(d); u.sunC.value.setRGB(...t.glow); u.cloud.value = t.cloud; u.over.value = t.over; scene.fog.color.set(t.hor); if (t.night > .9) scene.fog.color.multiplyScalar(.5); scene.fog.far = t.far; scene.fog.near = t.far * .1; world.rain.set(t.kind === 'nebbia' ? null : t.kind, t.night); world.people.umb.visible = !!t.kind && t.kind !== 'nebbia'; sound.raining = wet; world.wet = wet;
   for (const m of Object.values(world.ground)) { m.userData.r ??= m.roughness; m.roughness = wet ? .22 : m.userData.r; m.metalness = wet ? .12 : 0; m.color.set(wet ? '#8d9296' : t.kind === 'neve' ? '#f4f6f8' : '#fff'); }
-  world.fur.halo.material.opacity = world.fur.small.material.opacity = t.night; world.fur.pool.visible = t.night > .5; world.line.setNight(t.night); world.fur.pool.material.opacity = .42; lampL.intensity = t.night > .5 ? 160 : 0; world.tram.night(t.night); world.other.night(t.night); for (const m of signMats) m.emissiveIntensity = .08 + .6 * t.night;
+  world.fur.halo.material.opacity = world.fur.small.material.opacity = t.night; world.fur.pool.visible = t.night > .5; world.line.setNight(t.night); world.fur.pool.material.opacity = .42; lampL.intensity = t.night > .5 ? 160 : 0; world.rich.light(t.night, wet, t.hor); world.tram.night(t.night); world.other.night(t.night); for (const m of signMats) m.emissiveIntensity = .08 + .6 * t.night;
   world.sky.mesh.position.set(0, 0, 0); const pm = new THREE.PMREMGenerator(renderer), sc = new THREE.Scene(); scene.remove(world.sky.mesh); sc.add(world.sky.mesh); const rt = pm.fromScene(sc, 0, .1, 9000); scene.add(world.sky.mesh); world.env?.dispose(); world.env = rt; scene.environment = rt.texture; scene.environmentIntensity = .45; pm.dispose(); shadowAt = null;
 }
 
@@ -205,7 +206,7 @@ function placeCamera(t) {
   camera.updateProjectionMatrix();
 }
 let cullN = 0;
-function cull() { if (cullN++ % 15) return; for (const m of signMeshes) m.visible = m.position.distanceToSquared(camera.position) < 19600; }
+function cull() { if (cullN++ % 15) return; for (const m of signMeshes) m.visible = !world.rich.hides(m) && m.position.distanceToSquared(camera.position) < 19600; }
 function shadows() { cull(); const p = camera.position, d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const c = p.clone().addScaledVector(d, 62); c.y = 0; const step = 190 / sunL.shadow.mapSize.x * 8; c.x = Math.round(c.x / step) * step; c.z = Math.round(c.z / step) * step; sunL.target.position.copy(c); sunL.position.copy(c).addScaledVector(world.sun, 260); sunL.target.updateMatrixWorld(); lampL.position.copy(p).addScaledVector(d, 12); lampL.position.y += 4; renderer.shadowMap.needsUpdate = true; }
 
 // ------------------------------------------------------------ vista laterale
@@ -244,9 +245,9 @@ function step(dt, t) {
   // il tram che arriva in senso opposto riparte sempre davanti a noi
   const at = world.back.locate(...(() => { const q = world.route.at(G ? s : 2900); return [q.e, q.n]; })()).s; otherS = (otherS ?? at - 300) + dt * 7.5; if (otherS > Math.min(at + 160, world.back.length - 40) || otherS < at - 1200) otherS = Math.max(60, at - 850); world.other.place(world.back, otherS, 1, x => { const p = world.back.at(x); return groundAt(world.route, p.e, p.n); });
   if (G) { world.tram.place(world.route, s); world.cab.place(world.route, s); world.tram.doors(G.open || G.done ? world.stops[G.i]?.side || -1 : 0); sound.update(mode === 'game' ? G.m.v : 0, G.m.a, world.route.curvature(s) * 18); if (mode === 'game') hud(dt); }
-  layout(); placeCamera(t); world.sky.follow(camera.position); if (!low || fn++ % 2 === 0) shadows(); renderer.setViewport(pane.x, 0, pane.w, innerHeight); renderer.render(scene, camera); sideView();
+  layout(); placeCamera(t); world.sky.follow(camera.position); if (!low || fn++ % 2 === 0) shadows(); world.rich.frame(camera, [world.cab.g, world.rain.mesh]); renderer.setViewport(pane.x, 0, pane.w, innerHeight); renderer.render(scene, camera); sideView();
   // se il dispositivo fatica si abbassa la risoluzione, poi si tolgono le ombre
-  acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
+  acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (world.rich.on && world.rich.fx) world.rich.fx = false; else if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
 }
 let paused = false, fixed = false;
 function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); pane.x = 0; pane.w = innerWidth; side.on = false; $('sidebox').hidden = true; $('hud').classList.remove('side', 'solo'); camera.aspect = innerWidth / innerHeight; if (!$('hud').hidden) deskH = G?.ride ? 60 : $('desk').offsetHeight; camera.updateProjectionMatrix(); }
@@ -265,9 +266,15 @@ function bind() {
   const sitAt = v => { seat = v; look = { x: 0, y: 0 }; for (const b of $('seats').querySelectorAll('[data-seat]')) b.setAttribute('aria-pressed', b.dataset.seat === v); }; for (const b of $('seats').querySelectorAll('[data-seat]')) b.addEventListener('click', () => sitAt(b.dataset.seat));
   const go = async (auto, ride = false) => { sound.start(); const at = { indipendenza: 1962, stalingrado: 290, fiera: -1509, sanfelice: 4405 }[picked('from')]; if (world.line.wanted(at).some(t => !world.line.live.get(t.k)?.fur)) { const b = $('drive'), txt = b.textContent; b.textContent = 'Preparo la città…'; for (const k of ['drive', 'sit', 'ride']) $(k).disabled = true; await world.line.ready(at); b.textContent = txt; for (const k of ['drive', 'sit', 'ride']) $(k).disabled = false; } world.tram.visible = true; otherS = null; if (time === 'ora') setTime(time); mode = 'game'; view = ride ? 'posto' : 'cabina'; look = { x: 0, y: 0 }; if (ride) sitAt('sx'); $('desk').hidden = ride; $('seats').hidden = !ride; $('start').hidden = true; $('end').hidden = true; $('hud').hidden = false; newGame(auto, ride); resize(); };
   $('drive').onclick = () => go(false); $('ride').onclick = () => go(true); $('sit').onclick = () => go(true, true); $('off').onclick = $('again').onclick = () => { $('hud').hidden = true; mode = 'title'; G = null; world.cab.g.visible = false; world.tram.visible = false; $('end').hidden = true; $('start').hidden = false; }; $('look').onclick = () => { $('end').hidden = true; if (flyT > 50) flyT = 9; };
-  $('times').addEventListener('change', e => setTime(e.target.value)); $('sky').addEventListener('change', e => { sky = e.target.value; setTime(time); }); addEventListener('resize', resize);
+  $('times').addEventListener('change', e => setTime(e.target.value)); $('rich').addEventListener('change', e => setRich(e.target.value)); $('sky').addEventListener('change', e => { sky = e.target.value; setTime(time); }); addEventListener('resize', resize);
   // da Porta San Felice si va solo verso Borgo Panigale
   if (WHOLE) $('from').addEventListener('change', e => { const only = e.target.value === 'sanfelice', n = document.querySelector('[name=to][value=nettuno]'); n.disabled = only; if (only) document.querySelector('[name=to][value=lepido]').checked = true; });
+}
+
+const saved = v => { try { if (v) localStorage.setItem('dettagli', v); v = localStorage.getItem('dettagli'); return v === 'si' || v === 'no' ? v : null; } catch { return null; } };
+async function setRich(v) { // dal titolo: la prima volta costruisce, poi è immediato
+  const ids = ['drive', 'sit', 'ride'], txt = $('drive').textContent, els = [...ids.map($), ...document.querySelectorAll('[name=rich]')]; saved(v); for (const e of els) e.disabled = true; $('drive').textContent = 'Preparo i dettagli…'; await tick();
+  try { await world.rich.set(v === 'si'); setTime(time); } catch (e) { console.warn('dettagli', e); document.querySelector('[name=rich][value=no]').checked = true; saved('no'); } for (const e of els) e.disabled = false; $('drive').textContent = txt; resize();
 }
 
 async function boot() {
@@ -281,8 +288,11 @@ async function boot() {
   const city = buildCity(core, data, route, M); await prog(82); city.flush(); await prog(86); buildLandmarks(core, route, data.route.landmarks, M); await prog(90);
   buildStops(scene, route, real, M); buildCatenary(scene, route, back, real, route.start, inner[4].s - 22, M); buildCatenary(scene, route, back, real, 4440, route.length, M); buildOver(scene, data.linea.over, M); buildTrees(core, route, data.furniture.trees, low); world.fur = buildFurniture(core, route, data.furniture, M, lanterns); world.life = buildLife(core, data, route, back, city.fronts, M); await prog(95);
   world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, inner, low); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0 }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
+  // dettagli della strada: accesi da soli sul computer, sul telefono solo se richiesti
+  world.rich = new Rich({ root: scene, scene: core, renderer, route, back, M, ground: gr.mats, fronts: [...city.fronts, ...city.sides], shops: data.furniture.shops, life: world.life, sun: sunL, low, old: new Set(signMeshes.filter(m => { const s = route.locate(m.position.x, -m.position.z).s; return s > FROM && s < TO; })) });
+  const wish = saved() ?? (matchMedia('(pointer:coarse)').matches ? 'no' : 'si'); document.querySelector(`[name=rich][value=${wish}]`).checked = true; if (wish === 'si') await world.rich.set(true).catch(e => console.warn('dettagli', e));
   world.rain = new Rain(scene, low); world.ground = gr.mats; setTime(time); bind(); nowText(); fetchWeather(); resize(); $('load').value = 100; $('load').hidden = true; $('drive').disabled = $('ride').disabled = $('sit').disabled = false; $('drive').textContent = 'Guida il tram';
-  window.boloTram = { world, scene, camera, renderer, step, get G() { return G; }, set view(v) { view = v; }, set paused(v) { paused = v; }, set fixed(v) { fixed = v; }, set mode(v) { mode = v; }, set flyT(v) { flyT = v; }, setTime, set sky(v) { sky = v; setTime(time); }, set wx(v) { wx = v; setTime(time); nowText(); }, sunAt, nowLight, side, ring, simulate, resize, setRatio(r) { ratio = r; resize(); } };
+  window.boloTram = { look(x, y) { look = { x, y }; }, world, scene, camera, renderer, step, get G() { return G; }, set view(v) { view = v; }, set paused(v) { paused = v; }, set fixed(v) { fixed = v; }, set mode(v) { mode = v; }, set flyT(v) { flyT = v; }, setTime, set sky(v) { sky = v; setTime(time); }, set wx(v) { wx = v; setTime(time); nowText(); }, sunAt, nowLight, side, ring, simulate, resize, setRatio(r) { ratio = r; resize(); } };
   if (!new URLSearchParams(location.search).has('test')) requestAnimationFrame(frame);
 }
 boot().catch(e => { console.error(e); $('drive').textContent = 'Non riesco a caricare la città'; const p = document.createElement('p'); p.textContent = 'Ricarica la pagina. Se l’errore resta, il browser potrebbe non supportare WebGL.'; $('load').replaceWith(p); });
