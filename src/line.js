@@ -28,7 +28,7 @@ export class Line {
     fetch(`data/tratti/${t.k}.json`).then(r => { if (!r.ok) throw new Error(t.k); return r.json(); }).then(rows => {
       if (this.live.get(t.k) !== l) return; const d = { buildings: [], far: [], ground: [], furniture: Object.fromEntries(KEYS.map(k => [k, []])) };
       for (const r of rows) r[0] === 'b' ? d.buildings.push(r[1]) : r[0] === 'f' ? d.far.push(r[1]) : r[0] === 'g' ? d.ground.push(r[1]) : d.furniture[r[1]] = r[2];
-      l.data = d; l.gen = this.parts(l, d);
+      this.roofs?.add(d.buildings); l.data = d; l.gen = this.parts(l, d);
     }).catch(() => { setTimeout(() => { if (this.live.get(t.k) === l) { this.scene.remove(l.g); this.live.delete(t.k); } }, 4000); }); // senza rete si riprova
   }
   free(k) {
