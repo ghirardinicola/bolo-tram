@@ -41,6 +41,9 @@ racconto in più sui palazzi.
 si cambiano dal Menu e la scelta resta memorizzata. Coprono via dell'Indipendenza e via Ugo Bassi. Sul computer
 aggiungono ombre più fini e riflessi sulle vetrine e sulla strada bagnata, che si spengono da soli se il gioco rallenta.
 
+**Lingue**: italiano e inglese, annunci compresi. Il gioco segue la lingua del telefono e si cambia dal Menu. I testi inglesi sono in `src/lang.js`;
+insegne, targhe e nomi delle fermate restano in italiano, come nella realtà.
+
 ## Cosa è reale e cosa no
 
 Reale, da [OpenStreetMap](https://www.openstreetmap.org/copyright) tramite [Overture Maps](https://overturemaps.org/)
