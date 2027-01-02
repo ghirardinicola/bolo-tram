@@ -10,6 +10,13 @@ import { LENGTH } from './tram.js';
 const TALK = { // discorsi fra un tram e l'altro: girano in ordine, così la storia si sente tutta
   storia: [
     [[1, 'A Bulåggna i tranvâi ai êren bèle!', 'A Bologna i tram c’erano già!'], [0, 'Mo sé! Dal 1880, coi cavâl.', 'Ma sì! Nel 1880, con i cavalli.'], [1, 'I andèven dala Staziån al Żigànt. Pròpi qué!', 'Andavano dalla stazione al Nettuno. Proprio qui!']],
+    [[0, 'Coi T-Days qué ai pasèva såul di taxi.', 'Con i T-Days qui passavano solo i taxi.'],
+      [1, 'Mo prémma ai êren äl mâchin. E che fómm!', 'Ma prima c’erano le macchine. E che fumo!'],
+      [2, 'E prémma anc ai êren i tranvâi, só e żå par Galîra Nôva.', 'E prima ancora c’erano i tram, su e giù per via Indipendenza.'],
+      [0, 'A m i arcôrd anca mé: ai êra un cínno.', 'Me li ricordo anch’io: ero un bambino.'],
+      [1, 'E mé a m arcôrd quand i an avêrt la strè, dal 1888!', 'E io mi ricordo quando hanno aperto la strada, nel 1888!'],
+      [2, 'Dal 1888? Mo s’t an êr gnanc nèd!', 'Nel 1888? Ma se non eri neanche nato!'],
+      [0, 'Mo va bän a caghèr!', 'Ma va’ a cagare!']],
     [[2, 'Mé i binèri ai arêv méss pió in là.', 'Io i binari li avrei messi più in là.']],
     [[0, 'Dåpp, dal 1904, i én dvintè elètric.', 'Dopo, nel 1904, sono diventati elettrici.'], [2, 'E i êren vîrd!', 'Ed erano verdi!']],
     [[1, 'Mé ai ò vésst tótt i lavurîr, dal prémm dé.', 'Io ho visto tutti i lavori, dal primo giorno.'], [2, 'E adès ch’i an finé, cs’avaggna da guardèr?', 'E adesso che hanno finito, che cosa guardiamo?'], [1, 'I tranvâi!', 'I tram!']],
@@ -81,17 +88,19 @@ export class Umarell {
   get s0() { return this.way ? this.near[0] + 400 : this.s; } // per il traffico: il tram sul binario d'andata
   get path() { return this.way ? this.back : this.route; }
   next(kind) { const L = TALK[kind], k = this.turnNo[kind] = ((this.turnNo[kind] ?? -1) + 1) % L.length; return L[k]; }
+  get long() { return TALK.storia[((this.turnNo.storia ?? -1) + 1) % TALK.storia.length].length > 3; } // un racconto lungo non comincia con un tram in arrivo
   talk(kind) { this.queue = [...this.next(kind)]; }
   skip() { if (this.line) { this.line = null; this.wait = 0; } else this.wait = 0; } // un tocco fa andare avanti il discorso
   update(dt, { kind, night }) {
     this.t += dt; const d = this.s - this.near[this.way], past = d - LENGTH; // d: metri dal punto davanti a loro, misurati dal muso
-    const want = d > -55 && past < 12 ? 3.9 : 5.5; this.v += clamp(want - this.v, -.5 * dt, .5 * dt); this.s += this.v * dt; if (past > 130 + GAP) { this.way = 1 - this.way; this.s = this.near[this.way] - 165; this.told = ''; }
+    const want = d > -55 && past < 12 ? 3.9 : 5.5; this.v += clamp(want - this.v, -.5 * dt, .5 * dt); this.s += this.v * dt; if (past > 130 + GAP) if (this.tale && (this.queue.length || this.line)) this.s -= this.v * dt; else { // il prossimo tram aspetta che finiscano il racconto
+      this.way = 1 - this.way; this.s = this.near[this.way] - 165; this.told = ''; }
     // quello che il tram sta facendo decide l'argomento: l'arrivo interrompe i ricordi solo a battuta finita
     const say = d > -75 && d < -45 ? (this.way ? 'bassi' : 'indipendenza') : d > -12 && past < 0 ? 'passa' : ''; if (say && this.told !== say) { if (this.tale && this.queue.length) this.turnNo.storia--; this.tale = false; // un ricordo interrotto si riprende da capo
        this.told = say; this.talk(say); this.wait = Math.min(this.wait, .4); }
     if (this.line) { if ((this.line.t -= dt) <= 0) { this.line = null; this.wait = this.queue.length ? .35 : 2.6; } }
     else if ((this.wait -= dt) <= 0) {
-      if (!this.queue.length) { if (d > -110 && d < -45 || d > -45 && past < 0 && this.told !== 'passa') { this.wait = .5; return this.pose(dt, d, past, kind); }
+      if (!this.queue.length) { if (d > -110 && d < -45 || d > -45 && past < 0 && this.told !== 'passa' || d < 0 && this.long) { this.wait = .5; return this.pose(dt, d, past, kind); }
         const n = this.turnNo.fuori = (this.turnNo.fuori ?? 0) + 1, out = TALK[kind] ? kind : night > .7 ? 'notte' : null; this.tale = !(out && n % 4 === 2); this.talk(this.tale ? 'storia' : out); }
       const [who, dia, it] = this.queue.shift(); this.line = { who, dia, it, t: 2 + it.length * .062 }; this.men[who].hand = /arîva|Guèrda|pió in là|Żigànt|binèri/.test(dia) ? 1 : 0;
     }

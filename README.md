@@ -105,6 +105,10 @@ volta fino al Nettuno, un tocco manda avanti il discorso. Codice in `src/umarell
   coperti d'asfalto. Fonti: [Biblioteca Salaborsa](https://www.bibliotecasalaborsa.it/bolognaonline/events/lultimo_tram),
   [il Resto del Carlino](https://www.ilrestodelcarlino.it/bologna/cronaca/2013/11/05/977008-addio-tram-50-anni-fa.shtml),
   [Wikipedia](https://it.wikipedia.org/wiki/Rete_tranviaria_di_Bologna_(1880-1963)).
+- **Via Indipendenza**: completata nel 1888 ([Wikipedia](https://it.wikipedia.org/wiki/Via_Indipendenza)); tram dalla stazione fino al
+  1955-56; zona a traffico limitato dal 1985, dopo il referendum del 1984; primo fine settimana di T-Days il 17 e 18 settembre 2011
+  ([il Fatto Quotidiano](https://www.ilfattoquotidiano.it/2011/09/17/successo-t-days-a-bologna-il-centro-torna-senzauto-come-25-anni-fa-photogallery/158160/)).
+  L'umarell che ricorda il 1888 mente, e gli altri glielo dicono. Che nei T-Days passassero i taxi è un ricordo, non un dato verificato.
 - **Dialetto**: frasi scritte per il gioco, con grafia e parole prese dai testi del [Sito Bolognese](https://www.bulgnais.com/). Nessun
   madrelingua le ha ancora rilette.
 - **Inventati**: gli umarell, i loro ricordi e le transenne.
