@@ -97,7 +97,7 @@ Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie d
 ## L'umarell
 
 Il terzo personaggio sta fermo in piazza del Nettuno, fra la fontana e i binari, con quattro amici pensionati alle transenne. Non guida:
-guarda passare i tram dai due lati e ascolta i commenti in bolognese, con la traduzione nella lingua scelta. Trascinando ci si
+guarda passare i tram dai due lati e ascolta i commenti in bolognese, con sopra una versione facile da leggere, in italiano alla bolognese; in inglese, il bolognese e la traduzione. Trascinando ci si
 volta fino al Nettuno, un tocco manda avanti il discorso. Codice in `src/umarell.js`; per aprirlo direttamente, `?umarell`.
 
 - **Fatti veri**: servizio a cavalli dal 2 ottobre 1880, dalla stazione a piazza del Nettuno; servizio elettrico dall'11 febbraio 1904, con
@@ -109,8 +109,8 @@ volta fino al Nettuno, un tocco manda avanti il discorso. Codice in `src/umarell
   1955-56; zona a traffico limitato dal 1985, dopo il referendum del 1984; primo fine settimana di T-Days il 17 e 18 settembre 2011
   ([il Fatto Quotidiano](https://www.ilfattoquotidiano.it/2011/09/17/successo-t-days-a-bologna-il-centro-torna-senzauto-come-25-anni-fa-photogallery/158160/)).
   L'umarell che ricorda il 1888 mente, e gli altri glielo dicono.
-- **Dialetto**: frasi scritte per il gioco, con grafia e parole prese dai testi del [Sito Bolognese](https://www.bulgnais.com/). Nessun
-  madrelingua le ha ancora rilette.
+- **Dialetto**: frasi scritte per il gioco, con grafia e parole prese dai testi del [Sito Bolognese](https://www.bulgnais.com/). Riviste
+  il 2 gennaio 2027.
 - **Inventati**: gli umarell, i loro ricordi e le transenne.
 
 ## Struttura

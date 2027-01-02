@@ -7,29 +7,30 @@ import { LENGTH } from './tram.js';
 // ------------------------------------------------------------ che cosa dicono
 // [chi parla, bolognese, italiano]. L'inglese sta in lang.js, con la frase italiana come chiave. Grafia e parole seguono i testi
 // del Sito Bolognese (bulgnais.com). Date e fatti: README, sezione "L'umarell".
+// Ogni battuta: chi parla, bolognese, italiano (è anche la chiave dell'inglese), italiano alla bolognese
 const TALK = { // discorsi fra un tram e l'altro: girano in ordine, così la storia si sente tutta
   storia: [
-    [[1, 'A Bulåggna i tranvâi ai êren bèle!', 'A Bologna i tram c’erano già!'], [0, 'Mo sé! Dal 1880, coi cavâl.', 'Ma sì! Nel 1880, con i cavalli.'], [1, 'I andèven dala Staziån al Żigànt. Pròpi qué!', 'Andavano dalla stazione al Nettuno. Proprio qui!']],
-    [[0, 'Coi T-Days qué as andèva såul a pî.', 'Con i T-Days qui si andava solo a piedi.'],
-      [1, 'Mo prémma ai êren äl mâchin. E che fómm!', 'Ma prima c’erano le macchine. E che fumo!'],
-      [2, 'E prémma anc ai êren i tranvâi, só e żå par Galîra Nôva.', 'E prima ancora c’erano i tram, su e giù per via Indipendenza.'],
-      [0, 'A m i arcôrd anca mé: ai êra un cínno.', 'Me li ricordo anch’io: ero un bambino.'],
-      [1, 'E mé a m arcôrd quand i an avêrt la strè, dal 1888!', 'E io mi ricordo quando hanno aperto la strada, nel 1888!'],
-      [2, 'Dal 1888? Mo s’t an êr gnanc nèd!', 'Nel 1888? Ma se non eri neanche nato!'],
-      [0, 'Mo va bän a caghèr!', 'Ma va’ a cagare!']],
-    [[2, 'Mé i binèri ai arêv méss pió in là.', 'Io i binari li avrei messi più in là.']],
-    [[0, 'Dåpp, dal 1904, i én dvintè elètric.', 'Dopo, nel 1904, sono diventati elettrici.'], [2, 'E i êren vîrd!', 'Ed erano verdi!']],
-    [[1, 'Mé ai ò vésst tótt i lavurîr, dal prémm dé.', 'Io ho visto tutti i lavori, dal primo giorno.'], [2, 'E adès ch’i an finé, cs’avaggna da guardèr?', 'E adesso che hanno finito, che cosa guardiamo?'], [1, 'I tranvâi!', 'I tram!']],
-    [[0, 'L ûltum viâż l é stè dal 1963.', 'L’ultimo viaggio è stato nel 1963.'], [1, 'L andèva a San Rafèl. Ai êra anc al séndic Dozza.', 'Andava a San Ruffillo. C’era anche il sindaco Dozza.'], [0, 'E mé ai êra un cínno.', 'E io ero un bambino.']],
-    [[2, 'Pò i an cavè vî i binèri.', 'Poi hanno tolto i binari.'], [1, 'E adès i i an turnè a métter!', 'E adesso li hanno rimessi!'], [2, 'L êra méi tgnîr quî ch’ai êren.', 'Era meglio tenere quelli che c’erano.']],
-    [[0, 'Ai ò asptè al tranvâi pió ed 60 ân.', 'Ho aspettato il tram più di 60 anni.'], [2, 'Al srà in ritèrd.', 'Sarà in ritardo.']],
-    [[1, 'Al Żigànt al i à vésst tótt.', 'Il Gigante li ha visti tutti.'], [0, 'Anc quî coi cavâl.', 'Anche quelli con i cavalli.']],
+    [[1, 'A Bulåggna i tranvâi ai êren bèle!', 'A Bologna i tram c’erano già!', 'A Bologna i tranvài c’erano bèle, ve’!'], [0, 'Mo sé! Dal 1880, coi cavâl.', 'Ma sì! Nel 1880, con i cavalli.', 'Mo sì! Nel 1880, coi cavalli.'], [1, 'I andèven dala Staziån al Żigànt. Pròpi qué!', 'Andavano dalla stazione al Nettuno. Proprio qui!', 'Andavan dalla stazione al Gigante. Propri qua!']],
+    [[0, 'Coi T-Days qué as andèva såul a pî.', 'Con i T-Days qui si andava solo a piedi.', 'Coi T-Days qua ci si andava solo a piedi.'],
+      [1, 'Mo prémma ai êren äl mâchin. E che fómm!', 'Ma prima c’erano le macchine. E che fumo!', 'Mo prima c’era pieno di macchine. E che fumo!'],
+      [2, 'E prémma anc ai êren i tranvâi, só e żå par Galîra Nôva.', 'E prima ancora c’erano i tram, su e giù per via Indipendenza.', 'E prima ancora c’erano i tranvài, su e giù per l’Indipendenza.'],
+      [0, 'A m i arcôrd anca mé: ai êra un cínno.', 'Me li ricordo anch’io: ero un bambino.', 'A me mi ricordo anch’io: ero un cinno.'],
+      [1, 'E mé a m arcôrd quand i an avêrt la strè, dal 1888!', 'E io mi ricordo quando hanno aperto la strada, nel 1888!', 'E io mi ricordo quando han aperto la strada, nel 1888!'],
+      [2, 'Dal 1888? Mo s’t an êr gnanc nèd!', 'Nel 1888? Ma se non eri neanche nato!', 'Nel 1888? Mo se non eri gnanca nato!'],
+      [0, 'Mo va bän a caghèr!', 'Ma va’ a cagare!', 'Mo va’ ben a cagare!']],
+    [[2, 'Mé i binèri ai arêv méss pió in là.', 'Io i binari li avrei messi più in là.', 'Io i binari ce li avrei messi più in là.']],
+    [[0, 'Dåpp, dal 1904, i én dvintè elètric.', 'Dopo, nel 1904, sono diventati elettrici.', 'Dopo, nel 1904, son diventati elettrici.'], [2, 'E i êren vîrd!', 'Ed erano verdi!', 'E eran verdi!']],
+    [[1, 'Mé ai ò vésst tótt i lavurîr, dal prémm dé.', 'Io ho visto tutti i lavori, dal primo giorno.', 'Io li ho visti tutti, i lavori, dal primo dì.'], [2, 'E adès ch’i an finé, cs’avaggna da guardèr?', 'E adesso che hanno finito, che cosa guardiamo?', 'E adesso che han finito, cosa c’è da guardare?'], [1, 'I tranvâi!', 'I tram!', 'I tranvài!']],
+    [[0, 'L ûltum viâż l é stè dal 1963.', 'L’ultimo viaggio è stato nel 1963.', 'L’ultimo viaggio l’han fatto nel 1963.'], [1, 'L andèva a San Rafèl. Ai êra anc al séndic Dozza.', 'Andava a San Ruffillo. C’era anche il sindaco Dozza.', 'Andava a San Ruffillo. C’era anche il sindaco Dozza.'], [0, 'E mé ai êra un cínno.', 'E io ero un bambino.', 'E io ero un cinno.']],
+    [[2, 'Pò i an cavè vî i binèri.', 'Poi hanno tolto i binari.', 'Poi i binari li han cavati via.'], [1, 'E adès i i an turnè a métter!', 'E adesso li hanno rimessi!', 'E adesso li han tornati a mettere!'], [2, 'L êra méi tgnîr quî ch’ai êren.', 'Era meglio tenere quelli che c’erano.', 'Era mei tenere quelli che c’erano.']],
+    [[0, 'Ai ò asptè al tranvâi pió ed 60 ân.', 'Ho aspettato il tram più di 60 anni.', 'È più di 60 anni che aspetto il tranvài.'], [2, 'Al srà in ritèrd.', 'Sarà in ritardo.', 'Sarà in ritardo.']],
+    [[1, 'Al Żigànt al i à vésst tótt.', 'Il Gigante li ha visti tutti.', 'Il Gigante li ha visti tutti, lui.'], [0, 'Anc quî coi cavâl.', 'Anche quelli con i cavalli.', 'Anche quelli coi cavalli.']],
   ],
-  indipendenza: [[[0, 'Ècco, l arîva!', 'Ecco, arriva!'], [1, 'Al vén da Galîra Nôva, pian pianén.', 'Viene da via Indipendenza, pian pianino.']], [[1, 'Ècco, l arîva!', 'Ecco, arriva!'], [2, 'Fèv pió in là, ch’al pâsa!', 'Fatevi più in là, che passa!']]],
-  bassi: [[[2, 'Ai n é un èter!', 'Ce n’è un altro!'], [0, 'Al vén da Ûgo Bâsi.', 'Viene da via Ugo Bassi.']]],
-  passa: [[[1, 'Guèrda cum l é lóng!', 'Guarda com’è lungo!']], [[0, 'E i fîl, in duv èni?', 'E i fili, dove sono?'], [1, 'Qué al và sänza fîl.', 'Qui va senza fili.']], [[2, 'An fà gnanc armåur.', 'Non fa neanche rumore.']], [[0, 'Mo che bèl!', 'Ma che bello!']]],
-  pioggia: [[[2, 'Al piôv, mo mé a stâg qué.', 'Piove, ma io sto qui.']]], neve: [[[2, 'Ai é la naiv, e ló al và l istàss.', 'C’è la neve, e lui va lo stesso.']]], nebbia: [[[2, 'Con sta nabbia an s vadd gnínta.', 'Con questa nebbia non si vede niente.']]],
-  notte: [[[0, 'L é tèrd. Un èter e pò a vâg a cà.', 'È tardi. Un altro e poi vado a casa.']]],
+  indipendenza: [[[0, 'Ècco, l arîva!', 'Ecco, arriva!', 'Ecco che arriva!'], [1, 'Al vén da Galîra Nôva, pian pianén.', 'Viene da via Indipendenza, pian pianino.', 'Vien giù dall’Indipendenza, pian pianino.']], [[1, 'Ècco, l arîva!', 'Ecco, arriva!', 'Ecco che arriva!'], [2, 'Fèv pió in là, ch’al pâsa!', 'Fatevi più in là, che passa!', 'Fatevi più in là, che passa!']]],
+  bassi: [[[2, 'Ai n é un èter!', 'Ce n’è un altro!', 'Ce n’è un altro!'], [0, 'Al vén da Ûgo Bâsi.', 'Viene da via Ugo Bassi.', 'Vien da Ugo Bassi.']]],
+  passa: [[[1, 'Guèrda cum l é lóng!', 'Guarda com’è lungo!', 'Guarda mo’ com’è lungo!']], [[0, 'E i fîl, in duv èni?', 'E i fili, dove sono?', 'E i fili, dove sono?'], [1, 'Qué al và sänza fîl.', 'Qui va senza fili.', 'Qua va senza fili.']], [[2, 'An fà gnanc armåur.', 'Non fa neanche rumore.', 'Non fa gnanca rumore.']], [[0, 'Mo che bèl!', 'Ma che bello!', 'Mo che bello!']]],
+  pioggia: [[[2, 'Al piôv, mo mé a stâg qué.', 'Piove, ma io sto qui.', 'Piove, mo io sto qua.']]], neve: [[[2, 'Ai é la naiv, e ló al và l istàss.', 'C’è la neve, e lui va lo stesso.', 'C’è la neve, e lui va lo stesso.']]], nebbia: [[[2, 'Con sta nabbia an s vadd gnínta.', 'Con questa nebbia non si vede niente.', 'Con sta nebbia non si vede un tubo.']]],
+  notte: [[[0, 'L é tèrd. Un èter e pò a vâg a cà.', 'È tardi. Un altro e poi vado a casa.', 'È tardi. Un altro e poi vado a casa.']]],
 };
 
 // ------------------------------------------------------------ le figure
@@ -102,7 +103,7 @@ export class Umarell {
     else if ((this.wait -= dt) <= 0) {
       if (!this.queue.length) { if (d > -110 && d < -45 || d > -45 && past < 0 && this.told !== 'passa' || d < 0 && this.long) { this.wait = .5; return this.pose(dt, d, past, kind); }
         const n = this.turnNo.fuori = (this.turnNo.fuori ?? 0) + 1, out = TALK[kind] ? kind : night > .7 ? 'notte' : null; this.tale = !(out && n % 4 === 2); this.talk(this.tale ? 'storia' : out); }
-      const [who, dia, it] = this.queue.shift(); this.line = { who, dia, it, t: 2 + it.length * .062 }; this.men[who].hand = /arîva|Guèrda|pió in là|Żigànt|binèri/.test(dia) ? 1 : 0;
+      const [who, dia, it, pop] = this.queue.shift(); this.line = { who, dia, it, pop, t: 2 + it.length * .062 }; this.men[who].hand = /arîva|Guèrda|pió in là|Żigànt|binèri/.test(dia) ? 1 : 0;
     }
     this.pose(dt, d, past, kind);
   }
