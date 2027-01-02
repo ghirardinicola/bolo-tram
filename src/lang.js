@@ -19,16 +19,16 @@ const EN = {
   // avvisi
   'Goditi la città': 'Enjoy the city', 'Il tram parte da solo: goditi la città': 'The tram drives itself: enjoy the city', 'Alza la leva per partire': 'Push the lever up to start', 'Chiudi le porte per partire': 'Close the doors to start',
   'I passeggeri stanno ancora salendo': 'Passengers are still boarding', 'Prossima: {0}': 'Next: {0}', 'Porte chiuse, puoi partire': 'Doors closed, you can go', 'Prossima fermata:': 'Next stop:', 'Prima ferma il tram': 'Stop the tram first',
-  'Mancano {0} m alla fermata': '{0} m short of the stop', 'Hai superato la fermata di {0} m': '{0} m past the stop', 'Fermata perfetta': 'Perfect stop', 'Buona fermata': 'Good stop', 'Fermata imprecisa': 'Imprecise stop',
-  'Apri le porte': 'Open the doors', 'Fermata saltata': 'Stop missed', 'Suona la campana!': 'Ring the bell!', 'La campana va suonata prima': 'Ring the bell earlier', 'Ora guidi tu': 'You are driving',
-  'Fermata': 'Stop', 'Capolinea': 'Last stop', 'Prossima fermata': 'Next stop', 'Capolinea.': 'Last stop.', 'Capolinea: {0} punti su 100': 'Last stop: {0} points out of 100', 'Si torna indietro': 'Now back the other way',
+  'Mancano {0} m alla fermata': '{0} m short of the stop', 'Hai superato la fermata di {0} m': '{0} m past the stop', 'Perfetta, {0} m: {1} punti': 'Perfect, {0} m: {1} points', 'Buona, {0} m: {1} punti': 'Good, {0} m: {1} points', 'In ritardo, {0} m: {1} punti': 'Late, {0} m: {1} points', 'Imprecisa, {0} m: {1} punti': 'Off target, {0} m: {1} points',
+  'Apri le porte': 'Open the doors', 'Fermata saltata': 'Stop missed', 'Suona la campana!': 'Ring the bell!', 'Frenata d’emergenza: suona prima!': 'Emergency brake: ring earlier!', 'Rallenta: perdi punti': 'Slow down: losing points', 'Ora guidi tu': 'You are driving',
+  'Fermata': 'Stop', 'Capolinea': 'Last stop', 'Prossima fermata': 'Next stop', 'Capolinea.': 'Last stop.', '{0} punti su 100': '{0} points out of 100', '{0} punti su 100, record {1}': '{0} points out of 100, best {1}', 'Nuovo record: {0} punti su 100': 'New record: {0} points out of 100', 'Si torna indietro': 'Now back the other way',
   // fine corsa
   'Hai attraversato Bologna fino a Borgo Panigale, al capolinea Emilio Lepido.': 'You crossed Bologna all the way to Borgo Panigale and the Emilio Lepido terminus.',
   'Hai percorso via dell’Indipendenza e via Ugo Bassi. Ora uno sguardo alla piazza che hai costeggiato.': 'You travelled along Via dell’Indipendenza and Via Ugo Bassi. Now a look at the square you passed.',
   'Davanti a te il Nettuno, Palazzo d’Accursio e San Petronio.': 'In front of you: Neptune, Palazzo d’Accursio and San Petronio.',
   'Guardati intorno': 'Look around', 'Resta in piazza': 'Stay in the square', 'Rifai la corsa': 'Ride again',
   'Sei a Borgo Panigale': 'You are in Borgo Panigale', 'Sei in via Ugo Bassi': 'You are in Via Ugo Bassi', 'Sei in piazza': 'You are in the square', 'Tranviere provetto': 'Expert tram driver', 'Bella corsa': 'Nice run', 'Corsa da rodare': 'Needs practice', 'Passeggeri scossi': 'Shaken passengers',
-  '{0} punti su 100. {1}': '{0} points out of 100. {1}', 'Precisione alle fermate': 'Stopping accuracy', 'Puntualità': 'Punctuality', 'Comfort': 'Comfort', 'Rispetto dei limiti': 'Speed limits', 'Campana ai pedoni': 'Bell for pedestrians',
+  '{0} punti su 100. {1}': '{0} points out of 100. {1}', 'Precisione alle fermate': 'Stopping accuracy', 'Puntualità': 'Punctuality', 'Oltre il limite': 'Over the limit', 'Frenate brusche': 'Hard braking', 'Pedoni non avvisati': 'Pedestrians not warned',
   // racconti per chi viaggia
   'Fiera di Bologna': 'Bologna Trade Fair', 'Si parte accanto al quartiere fieristico, al capolinea Michelino.': 'We start beside the exhibition centre, at the Michelino terminus.',
   'A destra, le torri bianche disegnate da Kenzō Tange.': 'On the right, the white towers designed by Kenzō Tange.',

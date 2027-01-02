@@ -34,7 +34,8 @@ agli avvisi. Tutto il resto sta nel Menu, che mette in pausa la corsa.
 
 L'ora e il meteo sono sempre quelli veri di Bologna in quel momento (meteo da [Open-Meteo](https://open-meteo.com/) o, se non risponde, da [MET Norway](https://api.met.no/), CC BY 4.0).
 La vista "cabina e lato" ha uno spazio suo: una colonna in orizzontale, una fascia sopra i comandi in verticale.
-Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
+In alto si leggono i secondi e i metri che mancano alla fermata. Ogni fermata vale 100 punti, 60 per la precisione dell'arresto e 40 per l'orario; il punteggio della corsa è la media.
+Si perdono punti oltre il limite di velocità, con le frenate d'emergenza e se non si suona a un pedone sui binari: in quel caso il tram frena da solo fino a fermarsi. Il record resta salvato nel browser. Con la guida automatica non si fanno punti.
 
 **Da passeggero** si sceglie il finestrino, a sinistra o a destra, o una vista esterna, da fuori o dall’alto, e il tram va da solo, con qualche
 racconto in più sui palazzi. Il ritorno ha i suoi racconti, con destra e sinistra scambiate.
@@ -110,7 +111,7 @@ volta fino al Nettuno, un tocco manda avanti il discorso. Codice in `src/umarell
 
 ## Struttura
 
-- `src/main.js` ciclo di gioco, camera, comandi, punteggio
+- `src/main.js` ciclo di gioco, camera, comandi · `src/punti.js` tempi fra le fermate e punteggio
 - `src/tram.js` modello del tram, posto di guida, dinamica di marcia
 - `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi dalle foto · `src/landmarks.js` monumenti · `src/stops.js` fermate e fioriere · `src/street.js` alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
 - `src/umarell.js` la vista dell'umarell: figure, battute, passaggio dei tram

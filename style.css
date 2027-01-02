@@ -34,7 +34,7 @@ small{display:block;margin-top:12px;font-size:13px;opacity:.85}
 #top{display:flex;gap:8px;align-items:stretch;max-width:560px;margin:0 auto}
 #line{position:relative;flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;background:rgb(70 18 12/.72);overflow:hidden}
 #line strong,#line b{font:600 20px/1.05 "Barlow Condensed",sans-serif;text-shadow:0 1px 2px #0008}
-#line b{white-space:nowrap;font-variant-numeric:tabular-nums}#line b.near{color:var(--yel)}
+#line strong{flex:1}#line #time{padding:3px 6px;border-radius:5px}#line #time.late{background:#d3281b;color:#fff}#line b{white-space:nowrap;font-variant-numeric:tabular-nums}#line b.near{color:var(--yel)}
 #line.say{background:var(--cream);color:#3a120c}#line.say strong{text-shadow:none}#line.say b,#line.say #bar{display:none}
 #bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--yel)}
 #menub{background:rgb(70 18 12/.72);padding:0 14px}

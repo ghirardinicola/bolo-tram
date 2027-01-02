@@ -15,6 +15,7 @@ import { Sipario } from './sipario.js';
 import { TramBody, Cab, Motion, LENGTH, NOTCH_MIN, NOTCH_MAX } from './tram.js';
 import { Sound } from './audio.js';
 import { Umarell } from './umarell.js';
+import { legTime, stopPoints, total, best } from './punti.js';
 
 const $ = id => document.getElementById(id), low = matchMedia('(pointer:coarse)').matches || innerWidth < 800;
 const HALF = LENGTH / 2;
@@ -134,8 +135,8 @@ function newGame(auto, ride = false, dir = 1) {
   const from = picked('from'), short = from === 'indipendenza', far = picked('to') === 'lepido', bassi = picked('to') === 'bassi', real = world.real; world.far = far; world.bassi = bassi; world.dir = dir; world.path = dir > 0 ? world.route : world.back; otherS = null; const list = far ? [...real.slice(0, -1), { ...real[real.length - 1], end: true }] : bassi ? [...real.filter(s => s.s < UGO), { ...real.find(s => s.name === 'Ugo Bassi'), end: true }] : [...real.filter(s => s.s < world.piazza.s), world.piazza];
   world.stops = short ? [world.mouth, ...list.filter(s => s.s > world.mouth.s)] : list.slice(list.findIndex(s => s.name === { stalingrado: 'Stalingrado', fiera: 'Fiera Michelino', sanfelice: 'Porta San Felice' }[from])); world.end = world.stops[world.stops.length - 1].s + HALF;
   if (dir < 0) { world.stops = world.returns; world.end = world.stops[world.stops.length - 1].s + HALF; }
-  const stops = world.stops, front = stops[0].s + HALF; let t = 0; const due = stops.map((s, i) => { if (i) { let a = stops[i - 1].s; for (; a < s.s; a += 5) t += 5 / (limitAt(a + HALF) / 3.6 * .84); t += 19; } return Math.round(t); });
-  G = { ride, loop: short && bassi, pois: dir > 0 ? POI.filter(p => ride || !p[3]) : world.poiB, m: new Motion(front), from: front, i: short ? 1 : 0, t: 0, auto, open: !short, openT: 0, due, res: [], over: 0, hard: 0, poi: 0, said: -1, done: false, doorAnim: 1, bell: [], cross: null, nextCross: front + 45, };
+  const stops = world.stops, front = stops[0].s + HALF, legs = stops.map((st, i) => i ? legTime(stops[i - 1].s + HALF, st.s + HALF, limitAt) : 0);
+  G = { ride, loop: short && bassi, pois: dir > 0 ? POI.filter(p => ride || !p[3]) : world.poiB, m: new Motion(front), from: front, i: short ? 1 : 0, t: 0, auto, open: !short, openT: 0, legs, left: legs[short ? 1 : 0], moved: false, res: [], over: 0, fast: 0, hard: 0, hit: 0, brake: false, poi: 0, said: -1, done: false, doorAnim: 1, cross: null, nextCross: front + 45, };
   G.m.locked = !short; for (const p of G.pois) if (p[0] < front + 2) G.poi++; setNotch(-4); $('auto').setAttribute('aria-pressed', auto); $('poi').classList.remove('on'); message(ride && dir < 0 ? 'Si torna indietro' : ride ? 'Goditi la città' : auto ? 'Il tram parte da solo: goditi la città' : short ? 'Alza la leva per partire' : 'Chiudi le porte per partire', 2.5); if (dir > 0) poi(G.pois[Math.max(0, G.poi - 1)]);
 }
 const next = () => world.stops[G.i + (G.open ? 1 : 0)] || world.stops[world.stops.length - 1];
@@ -150,25 +151,22 @@ function setNotch(n) {
 let msgT = 0, poiT = 0; function message(t, s = 2) { $('next').textContent = T(t); $('line').classList.add('say'); msgT = Math.min(s, 2.5); } function poi(p) { if (!G?.ride) return; $('poi').replaceChildren(Object.assign(document.createElement('b'), { textContent: T(p[1]) }), mirror(T(p[2]))); $('poi').classList.add('on'); poiT = 7; }
 
 function toggleDoors() {
-  if (!G || G.done) return; if (G.open) { if (G.openT < 4) { message('I passeggeri stanno ancora salendo', 2); return; } G.open = false; sound.doors(false); if (world.stops[G.i].end) { turn(); return; } G.m.locked = false; G.i++; const n = world.stops[G.i]; message(G.auto ? T('Prossima: {0}', n.name) : 'Porte chiuse, puoi partire', 2.5); setTimeout(() => sound.say(lang(), T('Prossima fermata:'), n.say), 1600); return; }
+  if (!G || G.done) return; if (G.open) { if (G.openT < 4) { message('I passeggeri stanno ancora salendo', 2); return; } G.open = false; sound.doors(false); if (world.stops[G.i].end) { turn(); return; } G.m.locked = false; G.i++; G.left = G.legs[G.i]; const n = world.stops[G.i]; message(G.auto ? T('Prossima: {0}', n.name) : 'Porte chiuse, puoi partire', 2.5); setTimeout(() => sound.say(lang(), T('Prossima fermata:'), n.say), 1600); return; }
   if (G.m.v > 0) { message('Prima ferma il tram', 2); return; }
   const st = world.stops[G.i], err = G.m.s - (st.s + HALF); if (Math.abs(err) > 8) { message(err < 0 ? T('Mancano {0} m alla fermata', Math.round(-err)) : T('Hai superato la fermata di {0} m', Math.round(err)), 3); if (err > 8) serve(st, err); return; } serve(st, err);
 }
 function serve(st, err) { // apertura porte e valutazione della fermata
-  const p = Math.max(0, Math.round(100 - Math.max(0, Math.abs(err) - .4) * 14)), late = Math.round(G.t - G.due[G.i]); G.res.push({ name: st.name, p, late }); G.m.locked = true; setNotch(-4);
-  if (st.end && !G.loop) { finish(); return; } G.open = true; G.openT = 0; sound.doors(true); if (st.end) { message(G.auto ? 'Capolinea' : T('Capolinea: {0} punti su 100', score().tot), 2.5); sound.say(lang(), T('Capolinea.'), st.say); return; } message(G.ride ? st.name : p >= 95 ? 'Fermata perfetta' : p >= 70 ? 'Buona fermata' : 'Fermata imprecisa', 3); sound.say(lang(), '', st.say);
+  const p = stopPoints(err, G.left); if (!G.auto) G.res.push(p); G.brake = false; G.m.locked = true; setNotch(-4);
+  if (st.end && !G.loop) { finish(); return; } G.open = true; G.openT = 0; sound.doors(true); if (st.end) { if (!G.auto && G.res.length) { const { tot } = total(G), b = best(tot); G.sum = b.isNew ? T('Nuovo record: {0} punti su 100', tot) : b.old === null ? T('{0} punti su 100', tot) : T('{0} punti su 100, record {1}', tot, b.old); } message(G.sum || 'Capolinea', 2.5); sound.say(lang(), T('Capolinea.'), st.say); return; } message(G.auto ? st.name : T(p.prec < 70 ? 'Imprecisa, {0} m: {1} punti' : p.punt < 100 ? 'In ritardo, {0} m: {1} punti' : p.prec >= 95 ? 'Perfetta, {0} m: {1} punti' : 'Buona, {0} m: {1} punti', num(Math.abs(err)), p.tot), 2.5); sound.say(lang(), '', st.say);
 }
 // al capolinea il tram non gira: si cambia cabina e si riparte sull'altro binario, e così via senza fine
 function turn() { G.turning = true; curtain(() => { if (!G) return; const { auto, ride } = G; look = { x: 0, y: 0 }; if (time === 'ora') setTime(time); newGame(auto, ride, -world.dir); }); }
 const sipario = new Sipario($('sipario')); let busy = false; async function curtain(change, stage) { while (busy) await new Promise(r => setTimeout(r, 100)); busy = true; try { await sipario.swap(change, stage); } finally { busy = false; } }
-function score() {
-  const r = G.res, prec = Math.round(r.reduce((s, x) => s + x.p, 0) / r.length), late = r[r.length - 1].late, punt = Math.max(0, Math.round(100 - Math.max(0, late - 15) * .7)), comf = Math.max(0, Math.round(100 - G.hard * 12)), lim = Math.max(0, Math.round(100 - G.over * 2.5)), bell = G.bell.length ? Math.round(100 * G.bell.reduce((a, b) => a + b, 0) / G.bell.length) : null;
-  return { prec, punt, comf, lim, bell, tot: Math.round(bell === null ? prec * .4 + punt * .2 + comf * .2 + lim * .2 : prec * .35 + punt * .2 + comf * .15 + lim * .15 + bell * .15) };
-}
+const num = v => v.toFixed(1).replace('.', lang() === 'it' ? ',' : '.');
 function finish() {
-  G.done = true; mode = 'finale'; flyT = 0; $('hud').hidden = true; sound.say(lang(), T('Capolinea.'), world.far ? 'Emilio Lepido.' : world.bassi ? 'Ugo Bassi.' : 'Piazza del Nettuno.'); const where = T(world.far ? 'Hai attraversato Bologna fino a Borgo Panigale, al capolinea Emilio Lepido.' : world.bassi ? 'Hai percorso via dell’Indipendenza e via Ugo Bassi. Ora uno sguardo alla piazza che hai costeggiato.' : 'Davanti a te il Nettuno, Palazzo d’Accursio e San Petronio.'); $('look').textContent = T(world.far ? 'Guardati intorno' : 'Resta in piazza'); const { prec, punt, comf, lim, bell, tot } = score();
+  G.done = true; mode = 'finale'; flyT = 0; $('hud').hidden = true; sound.say(lang(), T('Capolinea.'), world.far ? 'Emilio Lepido.' : world.bassi ? 'Ugo Bassi.' : 'Piazza del Nettuno.'); const where = T(world.far ? 'Hai attraversato Bologna fino a Borgo Panigale, al capolinea Emilio Lepido.' : world.bassi ? 'Hai percorso via dell’Indipendenza e via Ugo Bassi. Ora uno sguardo alla piazza che hai costeggiato.' : 'Davanti a te il Nettuno, Palazzo d’Accursio e San Petronio.'); $('look').textContent = T(world.far ? 'Guardati intorno' : 'Resta in piazza'); const { prec, punt, lost, tot } = total(G);
   $('grade').textContent = T(G.auto ? (world.far ? 'Sei a Borgo Panigale' : world.bassi ? 'Sei in via Ugo Bassi' : 'Sei in piazza') : tot >= 92 ? 'Tranviere provetto' : tot >= 75 ? 'Bella corsa' : tot >= 50 ? 'Corsa da rodare' : 'Passeggeri scossi'); $('sum').textContent = G.auto ? where : T('{0} punti su 100. {1}', tot, where);
-  const rows = G.auto ? [] : [['Precisione alle fermate', prec], ['Puntualità', punt], ['Comfort', comf], ['Rispetto dei limiti', lim], ...(bell === null ? [] : [['Campana ai pedoni', bell]])]; $('rows').replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement('span'), { textContent: T(a) }), Object.assign(document.createElement('b'), { textContent: b })])); setTimeout(() => { if (mode === 'finale') $('end').hidden = false; }, 9000);
+  const rows = G.auto ? [] : [['Precisione alle fermate', prec], ['Puntualità', punt], ...[['Oltre il limite', lost.over], ['Frenate brusche', lost.hard], ['Pedoni non avvisati', lost.hit]].filter(r => r[1]).map(([a, b]) => [a, '−' + b])]; $('rows').replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement('span'), { textContent: T(a) }), Object.assign(document.createElement('b'), { textContent: b })])); setTimeout(() => { if (mode === 'finale') $('end').hidden = false; }, 9000);
 }
 
 function autopilot() {
@@ -179,29 +177,30 @@ function autopilot() {
 }
 
 function simulate(dt) {
-  if (G.turning) return; const m = G.m; G.t += dt; if (G.auto) autopilot(); m.step(dt); crossing(); if (G.open) G.openT += dt;
+  if (G.turning) return; const m = G.m; G.t += dt; if (!G.open && (G.moved ||= m.v > 0)) G.left -= dt; if (G.auto) autopilot(); if (G.brake) { if (m.v > 0) { if (m.notch !== NOTCH_MIN) setNotch(NOTCH_MIN); } else { G.brake = false; setNotch(-4); } } m.step(dt); crossing(); if (G.open) G.openT += dt;
   if (m.s > world.end + 3 && !G.done && !G.open) { m.s = world.end + 3; m.v = 0; serve(world.stops[world.stops.length - 1], 3); }
-  const lim = limitAt(m.s), kmh = m.v * 3.6; if (kmh > lim + 3) { G.over += dt; }
-  if (Math.abs(m.jerk) > 3.5 && m.v > 1 && !G.jolt) { G.hard++; G.jolt = true; } if (Math.abs(m.jerk) < 1) G.jolt = false;
-  const st = world.stops[G.i]; if (!G.open && !G.done) { const d = st.s + HALF - m.s; if (d < -8 && m.v === 0) toggleDoors(); else if (!G.auto && m.v === 0 && Math.abs(d) < 8 && !G.hint) { G.hint = true; message('Apri le porte', 4); } if (m.v > 1) G.hint = false; if (d < -12 && !st.end && G.missed !== G.i) { G.missed = G.i; G.res.push({ name: st.name, p: 0, late: 0 }); message('Fermata saltata', 3); G.i++; } }
+  const lim = limitAt(m.s), kmh = m.v * 3.6; if (kmh > lim + 3) { G.fast += dt; if (G.fast > 2 && !G.auto) { if (!G.over || G.fast - dt <= 2) message('Rallenta: perdi punti', 2); G.over += dt; } } else G.fast = 0;
+  if (Math.abs(m.jerk) > 3.5 && m.v > 1 && !G.jolt) { if (!G.brake && !G.auto) G.hard++; G.jolt = true; } if (Math.abs(m.jerk) < 1) G.jolt = false;
+  const st = world.stops[G.i]; if (!G.open && !G.done) { const d = st.s + HALF - m.s; if (d < -8 && m.v === 0) toggleDoors(); else if (!G.auto && m.v === 0 && Math.abs(d) < 8 && !G.hint) { G.hint = true; message('Apri le porte', 4); } if (m.v > 1) G.hint = false; if (d < -12 && !st.end && G.missed !== G.i) { G.missed = G.i; if (!G.auto) G.res.push({ prec: 0, punt: 0, tot: 0 }); message('Fermata saltata', 3); G.i++; G.left = G.legs[G.i]; } }
   if (G.poi < G.pois.length && m.s > G.pois[G.poi][0]) { poi(G.pois[G.poi++]); }
 }
 
-// pedoni distratti: si fermano sui binari finché non sentono la campana
+// pedoni distratti: si fermano sui binari finché non sentono la campana. Se non suoni in tempo il tram frena da solo fino a fermarsi
+const stopping = v => 7 + v * .6 + v * v / 4.8; // metri per fermarsi in emergenza, con un po' di margine
 function crossing() {
   const m = G.m, c = G.cross; if (!c) {
     if (G.open || m.v < 3 || m.s < G.nextCross || Math.abs(world.stops[G.i].s + HALF - m.s) < 85) return;
-    const at = onRoute(m.s), L = world.dir > 0 ? 0 : world.route.locate(...(({ e, n }) => [e, n])(world.back.at(m.s + 64))).lat, far = p => (p.s - at) * world.dir;
-    const p = world.people.p.filter(p => far(p) > 48 && far(p) < 80 && !p.wait && p.to === undefined && Math.abs(p.lat) < 11).sort((a, b) => Math.abs(a.lat - L) - Math.abs(b.lat - L))[0]; if (!p) return;
+    const at = onRoute(m.s), L = world.dir > 0 ? 0 : world.route.locate(...(({ e, n }) => [e, n])(world.back.at(m.s + Math.max(48, stopping(m.v) + m.v * 4) + 16))).lat, far = p => (p.s - at) * world.dir, lo = Math.max(48, stopping(m.v) + m.v * 4);
+    const p = world.people.p.filter(p => far(p) > lo && far(p) < lo + 32 && !p.wait && p.to === undefined && Math.abs(p.lat) < 11).sort((a, b) => Math.abs(a.lat - L) - Math.abs(b.lat - L))[0]; if (!p) return;
     G.cross = { p, home: p.lat, done: false }; p.to = L + .35 * Math.sign(p.lat - L); p.sp = 2.6; if (!G.ride) message('Suona la campana!', 2.5); $('bell').classList.add('hot'); return;
   }
-  const d = (c.p.s - onRoute(m.s)) * world.dir; if (!c.done && G.auto && d < 42) ring(); if (!c.done && d < 13) { c.done = true; G.bell.push(0); c.p.to = c.home; c.p.sp = 6.5; message('La campana va suonata prima'); $('bell').classList.remove('hot'); }
+  const d = (c.p.s - onRoute(m.s)) * world.dir; if (!c.done && G.auto && d < 42) ring(); if (!c.done && d < stopping(m.v)) { c.done = true; if (!G.auto) { G.hit++; G.brake = m.v > 0; } c.p.to = c.home; c.p.sp = 6.5; message('Frenata d’emergenza: suona prima!', 2.5); $('bell').classList.remove('hot'); }
   if (c.done && (Math.abs(c.p.lat - c.home) < .05)) { delete c.p.to; G.cross = null; G.nextCross = m.s + (world.far ? 420 : 130); }
 }
-function ring() { sound.bell(); const c = G?.cross; if (!c || c.done) return; c.done = true; G.bell.push(1); c.p.to = c.home; c.p.sp = 3.4; $('bell').classList.remove('hot'); }
+function ring() { sound.bell(); const c = G?.cross; if (!c || c.done) return; c.done = true; c.p.to = c.home; c.p.sp = 3.4; $('bell').classList.remove('hot'); }
 
 function hud(dt) {
-  const m = G.m, n = next(), d = Math.max(0, n.s + HALF - m.s), kmh = Math.round(m.v * 3.6), lim = limitAt(m.s); $('kmh').textContent = kmh; $('lim').textContent = lim; $('speed').classList.toggle('over', kmh > lim + 3); if (msgT > 0 && (msgT -= dt) <= 0) $('line').classList.remove('say'); if (msgT <= 0) $('next').textContent = G.open ? world.stops[G.i].name : n.name; world.tram.sign(T(G.open ? 'Fermata' : n.end ? 'Capolinea' : 'Prossima fermata'), G.open ? world.stops[G.i].name : n.name); $('dist').classList.toggle('near', d < 60 && !G.open); $('dist').textContent = G.open ? '' : d > 100 ? Math.round(d / 10) * 10 + ' m' : d.toFixed(d < 10 ? 1 : 0).replace('.', lang() === 'it' ? ',' : '.') + ' m';
+  const m = G.m, n = next(), d = Math.max(0, n.s + HALF - m.s), kmh = Math.round(m.v * 3.6), lim = limitAt(m.s); $('kmh').textContent = kmh; $('lim').textContent = lim; $('speed').classList.toggle('over', kmh > lim + 3); if (msgT > 0 && (msgT -= dt) <= 0) $('line').classList.remove('say'); if (msgT <= 0) $('next').textContent = G.open ? G.sum || world.stops[G.i].name : n.name; const left = Math.ceil(G.left), C = $('time'); C.hidden = G.open || G.auto; C.textContent = (left < 0 ? '−' + -left : left) + ' s'; C.className = left < 0 ? 'late' : left <= 10 ? 'near' : ''; world.tram.sign(T(G.open ? 'Fermata' : n.end ? 'Capolinea' : 'Prossima fermata'), G.open ? world.stops[G.i].name : n.name); $('dist').classList.toggle('near', d < 60 && !G.open); $('dist').textContent = G.open ? '' : d > 100 ? Math.round(d / 10) * 10 + ' m' : d.toFixed(d < 10 ? 1 : 0).replace('.', lang() === 'it' ? ',' : '.') + ' m';
   $('bar').style.width = (m.s - G.from) / (world.end - G.from) * 100 + '%'; $('doors').textContent = T(G.open ? 'Chiudi porte' : 'Apri porte'); const stop = G.open || (m.v === 0 && Math.abs(d) < 8 && G.i > 0 && !G.auto); $('doors').hidden = !stop; $('bell').hidden = stop; $('doors').classList.toggle('hot', stop && (!G.open || G.openT > 4));
   if ((poiT -= dt) < 0) $('poi').classList.remove('on');
 }
