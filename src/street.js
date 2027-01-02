@@ -119,18 +119,18 @@ export class Rain {
     this.mesh = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, vertexShader: `attribute float e;uniform float t,speed,len;varying float a;void main(){vec3 c=cameraPosition;vec3 p=position;float k=.85+.3*fract(p.x*7.3);p.y=mod(p.y-t*speed*k,18.)-4.;p.x+=sin(t*.9+p.z)*(speed<4.?.5:0.);p.xz=mod(p.xz-c.xz,44.)-22.;float r=length(p.xz);a=smoothstep(3.,5.,r)*(1.-smoothstep(16.,22.,r));p.y+=e*len;p.x+=e*len*.08;gl_Position=projectionMatrix*viewMatrix*vec4(p+vec3(c.x,c.y,c.z),1.);}`, fragmentShader: 'varying float a;uniform vec3 col;uniform float op;void main(){gl_FragColor=vec4(col,a*op);}' }));
     this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 60; scene.add(this.mesh);
   }
-  set(kind, night) { this.mesh.visible = !!kind; const s = kind === 'neve'; this.u.speed.value = s ? 1.6 : 11; this.u.len.value = s ? .06 : .55; this.u.op.value = (s ? .95 : .42) * (1 - night * .45); }
+  set(kind, night) { this.mesh.visible = !!kind; const s = kind === 'neve'; this.u.speed.value = s ? 1.6 : 11; this.u.len.value = s ? .06 : .55; this.u.op.value = (s ? .95 : .6) * (1 - night * .25); }
   update(dt) { this.u.t.value += dt; }
 }
 
 // Cielo con nuvole, e i colli con San Luca all'orizzonte
 export function buildSky(scene) {
-  const u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, cloud: { value: .5 }, night: uniforms.uNight };
-  const m = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform vec3 top,hor,sunC,sun;uniform float cloud,night;
+  const u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, cloud: { value: .5 }, over: { value: 0 }, night: uniforms.uNight };
+  const m = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform vec3 top,hor,sunC,sun;uniform float cloud,night,over;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(y,.55));float s=max(dot(v,sun),0.);c+=sunC*(pow(s,700.)*6.+pow(s,24.)*.28+pow(s,4.)*.12);
     if(v.y>.02){vec2 p=v.xz/(v.y+.12)*1.6;float q=n(p)*.5+n(p*2.1)*.27+n(p*4.3)*.15+n(p*9.)*.08;float k=smoothstep(.52,.78,q)*cloud*smoothstep(.02,.2,v.y);c=mix(c,mix(hor,vec3(1.),.55)*(1.-.85*night)+sunC*.15*s,k);}
-    c+=night*step(.9975,h(floor(v.xz/(v.y+.3)*220.)))*.6*step(.1,v.y);gl_FragColor=vec4(c,1.);
+    c+=(1.-over)*night*step(.9975,h(floor(v.xz/(v.y+.3)*220.)))*.6*step(.1,v.y);gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` });

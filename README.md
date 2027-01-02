@@ -26,7 +26,7 @@ python3 -m http.server 8000
 | Guida automatica | `A` | Auto |
 | Guardarsi intorno | trascinare | trascinare |
 
-All'apertura l'ora e il meteo sono quelli veri di Bologna in quel momento (meteo da [Open-Meteo](https://open-meteo.com/));
+All'apertura l'ora e il meteo sono quelli veri di Bologna in quel momento (meteo da [Open-Meteo](https://open-meteo.com/) o, se non risponde, da [MET Norway](https://api.met.no/), CC BY 4.0);
 si possono anche scegliere a mano. La vista laterale ha uno spazio suo: una colonna in orizzontale, una fascia sopra il banco
 alle fermate in verticale. Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
 

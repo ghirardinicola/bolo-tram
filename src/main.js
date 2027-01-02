@@ -48,24 +48,28 @@ function nowLight(d = new Date()) {
   const o = s.el < 2 ? mixT(N, T, c(s.el, -9, 2)) : mixT(T, D, c(s.el, 3, 20)); if (s.el > -3) { o.az = s.az; o.el = Math.max(4, s.el); } else { o.az = N.az; o.el = N.el; } return o;
 }
 function weather(t) { // nuvole, pioggia, neve e nebbia sopra la luce scelta
-  const w = sky === 'pioggia' ? { cloud: 1, kind: 'pioggia' } : sky === 'reale' && wx ? wx : { cloud: 0 }, c = Math.max(w.cloud, w.kind ? .95 : 0) ** 1.6, day = 1 - t.night, o = { ...t, kind: w.kind, far: w.kind === 'nebbia' ? 420 : w.kind ? 1500 : 3600 };
+  const w = sky === 'pioggia' ? { cloud: 1, kind: 'pioggia' } : sky === 'reale' && wx ? wx : { cloud: 0 }, c = Math.max(w.cloud, w.kind ? .95 : 0) ** 1.6, day = 1 - t.night, o = { ...t, over: Math.min(1, c * 1.25), kind: w.kind, far: w.kind === 'nebbia' ? 420 : w.kind ? 1500 : 3600 };
   if (c > .05) { const g = mixC('#14171f', '#a9b2b8', day), h = mixC('#22242c', '#c3c9cc', day); o.top = mixC(t.top, g, c * .95); o.hor = mixC(t.hor, h, c * .9); o.si = t.si * (1 - .86 * c); o.cloud = Math.max(t.cloud, c * .5) * (1 - .4 * c); o.glow = t.glow.map(v => v * (1 - .9 * c)); o.hemi = [mixC(t.hemi[0], '#c9d0d6', c * .7), mixC(t.hemi[1], '#8f8a86', c * .6), t.hemi[2] * (1 + .05 * c)]; } return o;
 }
 const WMO = k => k === 0 ? 'sereno' : k <= 2 ? 'poco nuvoloso' : k === 3 ? 'coperto' : k === 45 || k === 48 ? 'nebbia' : (k >= 71 && k <= 77) || k === 85 || k === 86 ? 'neve' : k >= 95 ? 'temporale' : k >= 51 ? 'pioggia' : 'variabile';
-async function fetchWeather() {
-  try {
-    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=44.494&longitude=11.343&current=temperature_2m,weather_code,cloud_cover&timezone=Europe%2FRome', { signal: AbortSignal.timeout(6000) }); if (!r.ok) throw new Error(r.status);
-    const c = (await r.json()).current, name = WMO(c.weather_code); wx = { cloud: c.cloud_cover / 100, name, temp: Math.round(c.temperature_2m), kind: { pioggia: 'pioggia', temporale: 'pioggia', neve: 'neve', nebbia: 'nebbia' }[name] };
-  } catch { wx = null; } nowText(); if (world) setTime(time);
+const KIND = { pioggia: 'pioggia', temporale: 'pioggia', neve: 'neve', nebbia: 'nebbia' }, ask = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+const METNO = k => /thunder/.test(k) ? 'temporale' : /snow|sleet/.test(k) ? 'neve' : /rain/.test(k) ? 'pioggia' : /fog/.test(k) ? 'nebbia' : /clearsky/.test(k) ? 'sereno' : /fair|partly/.test(k) ? 'poco nuvoloso' : 'coperto';
+const SOURCES = [
+  async () => { const c = (await ask('https://api.open-meteo.com/v1/forecast?latitude=44.494&longitude=11.343&current=temperature_2m,weather_code,cloud_cover&timezone=Europe%2FRome')).current; return [WMO(c.weather_code), c.temperature_2m, c.cloud_cover]; },
+  async () => { const t = (await ask('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=44.494&lon=11.343')).properties.timeseries[0].data, i = t.instant.details; return [METNO(t.next_1_hours.summary.symbol_code), i.air_temperature, i.cloud_area_fraction]; }];
+let asking = true, tries = 0;
+async function fetchWeather() { // due servizi, e qualche nuovo tentativo se la rete non va; il meteo già letto resta valido
+  let got = false; asking = true; for (const f of SOURCES) try { const [name, temp, cloud] = await f(); wx = { cloud: Math.max(cloud / 100, name === 'coperto' ? .88 : 0), name, temp: Math.round(temp), kind: KIND[name] }; got = true; break; } catch { /* si prova il prossimo */ }
+  asking = false; nowText(); if (got) { tries = 0; if (world) setTime(time); } else if (tries++ < 3) setTimeout(fetchWeather, 15000 * tries);
 }
-function nowText() { const h = new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }); $('now').textContent = wx ? `A Bologna ora: ${h}, ${wx.temp}°, ${wx.name}.` : `A Bologna ora: ${h}. Meteo reale non disponibile.`; }
+function nowText() { const h = new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }), site = /github\.io$|^localhost$/.test(location.hostname); $('now').textContent = `A Bologna ora: ${h}` + (wx ? `, ${wx.temp}°, ${wx.name}.` : asking ? '. Leggo il meteo…' : site ? '. Meteo reale non disponibile.' : '. Il meteo reale funziona solo sul sito pubblico.'); }
 let world, time = 'ora'; // Il gioco pubblico si limita a via dell'Indipendenza e via Ugo Bassi; con ?linea nell'indirizzo torna tutta la Linea Rossa
-const WHOLE = new URLSearchParams(location.search).has('linea'), UGO = 3200; for (const e of document.querySelectorAll(WHOLE ? '.due' : '.linea')) e.remove(); if (WHOLE) document.querySelector('[name=to][value=nettuno]').checked = true;
+const WHOLE = new URLSearchParams(location.search).has('linea'), UGO = 3200; for (const e of document.querySelectorAll(WHOLE ? '.due' : '.linea')) e.remove(); if (WHOLE) { $('to').hidden = false; document.querySelector('[name=to][value=nettuno]').checked = true; }
 const picked = n => document.querySelector(`[name=${n}]:checked`)?.value || 'indipendenza';
 function setTime(k) {
   time = k; const t = weather(k === 'ora' ? nowLight() : TIMES[k]), wet = t.kind === 'pioggia', a = t.az * Math.PI / 180, e = t.el * Math.PI / 180, d = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e)), u = world.sky.u;
   world.sun = d; sunL.color.set(t.sun); sunL.intensity = t.si; hemi.color.set(t.hemi[0]); hemi.groundColor.set(t.hemi[1]); hemi.intensity = t.hemi[2]; renderer.toneMappingExposure = t.exp; uniforms.uNight.value = t.night;
-  u.top.value.set(t.top); u.hor.value.set(t.hor); u.sun.value.copy(d); u.sunC.value.setRGB(...t.glow); u.cloud.value = t.cloud; scene.fog.color.set(t.hor); if (t.night > .9) scene.fog.color.multiplyScalar(.5); scene.fog.far = t.far; scene.fog.near = t.far * .1; world.rain.set(t.kind === 'nebbia' ? null : t.kind, t.night); world.people.umb.visible = !!t.kind && t.kind !== 'nebbia'; sound.raining = wet; world.wet = wet;
+  u.top.value.set(t.top); u.hor.value.set(t.hor); u.sun.value.copy(d); u.sunC.value.setRGB(...t.glow); u.cloud.value = t.cloud; u.over.value = t.over; scene.fog.color.set(t.hor); if (t.night > .9) scene.fog.color.multiplyScalar(.5); scene.fog.far = t.far; scene.fog.near = t.far * .1; world.rain.set(t.kind === 'nebbia' ? null : t.kind, t.night); world.people.umb.visible = !!t.kind && t.kind !== 'nebbia'; sound.raining = wet; world.wet = wet;
   for (const m of Object.values(world.ground)) { m.userData.r ??= m.roughness; m.roughness = wet ? .22 : m.userData.r; m.metalness = wet ? .12 : 0; m.color.set(wet ? '#8d9296' : t.kind === 'neve' ? '#f4f6f8' : '#fff'); }
   world.fur.halo.material.opacity = world.fur.small.material.opacity = t.night; world.fur.pool.visible = t.night > .5; world.line.setNight(t.night); world.fur.pool.material.opacity = .42; lampL.intensity = t.night > .5 ? 160 : 0; world.tram.night(t.night); world.other.night(t.night); for (const m of signMats) m.emissiveIntensity = .08 + .6 * t.night;
   world.sky.mesh.position.set(0, 0, 0); const pm = new THREE.PMREMGenerator(renderer), sc = new THREE.Scene(); scene.remove(world.sky.mesh); sc.add(world.sky.mesh); const rt = pm.fromScene(sc, 0, .1, 9000); scene.add(world.sky.mesh); world.env?.dispose(); world.env = rt; scene.environment = rt.texture; scene.environmentIntensity = .45; pm.dispose(); shadowAt = null;
