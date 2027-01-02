@@ -17,24 +17,28 @@ python3 -m http.server 8000
 
 | Comando | Tastiera | Touch |
 |---|---|---|
-| Marcia (leva gialla a sinistra) | freccia su, `W` | trascinare in su |
-| Freno (leva rossa a destra) | freccia giù, `S` | trascinare in giù |
-| Freno di emergenza | spazio | leva rossa su EM |
-| Porte | `P` | Porte |
+| Marcia | freccia su, `W` | leva in su |
+| Freno | freccia giù, `S` | leva in giù |
+| Freno di emergenza | spazio | leva in fondo (EM) |
+| Porte | `P` | pulsante che compare alla fermata |
 | Campana | `B` | Campana |
-| Cambia vista | `V` | Vista |
-| Guida automatica | `A` | Auto |
+| Cambia vista | `V` | Menu |
+| Guida automatica | `A` | Menu |
+| Audio | `M` | Menu |
 | Guardarsi intorno | trascinare | trascinare |
 
-All'apertura l'ora e il meteo sono quelli veri di Bologna in quel momento (meteo da [Open-Meteo](https://open-meteo.com/) o, se non risponde, da [MET Norway](https://api.met.no/), CC BY 4.0);
-si possono anche scegliere a mano. La vista laterale ha uno spazio suo: una colonna in orizzontale, una fascia sopra il banco
-alle fermate in verticale. Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
+La leva è una sola, come sui tram veri. In alto c'è una riga sola: la prossima fermata, che per un paio di secondi lascia il posto
+agli avvisi. Tutto il resto sta nel Menu, che mette in pausa la corsa.
+
+L'ora e il meteo sono sempre quelli veri di Bologna in quel momento (meteo da [Open-Meteo](https://open-meteo.com/) o, se non risponde, da [MET Norway](https://api.met.no/), CC BY 4.0).
+La vista "cabina e lato" ha uno spazio suo: una colonna in orizzontale, una fascia sopra i comandi in verticale.
+Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
 
 **Da passeggero** si sceglie il posto (finestrino a sinistra, a destra o in piedi davanti) e il tram va da solo, con qualche
 racconto in più sui palazzi.
 
 **Dettagli della strada** (insegne, vetrine, dehors, selciato in rilievo) sono accesi da soli sul computer e spenti sul telefono;
-si cambiano dalla schermata iniziale e la scelta resta memorizzata. Coprono via dell'Indipendenza e via Ugo Bassi. Sul computer
+si cambiano dal Menu e la scelta resta memorizzata. Coprono via dell'Indipendenza e via Ugo Bassi. Sul computer
 aggiungono ombre più fini e riflessi sulle vetrine e sulla strada bagnata, che si spengono da soli se il gioco rallenta.
 
 ## Cosa è reale e cosa no

@@ -28,45 +28,26 @@
       <label><input type="radio" name="to" value="nettuno"><span>Il Nettuno</span></label>
       <label class="linea"><input type="radio" name="to" value="lepido"><span>Emilio Lepido, capolinea</span></label>
     </fieldset>
-    <fieldset id="times"><legend>Luce</legend>
-      <label><input type="radio" name="time" value="ora" checked><span>Adesso</span></label>
-      <label><input type="radio" name="time" value="mattina"><span>Mattina</span></label>
-      <label><input type="radio" name="time" value="pomeriggio"><span>Pomeriggio</span></label>
-      <label><input type="radio" name="time" value="tramonto"><span>Tramonto</span></label>
-      <label><input type="radio" name="time" value="notte"><span>Notte</span></label>
-    </fieldset>
-    <fieldset id="sky"><legend>Meteo</legend>
-      <label><input type="radio" name="sky" value="reale" checked><span>Reale</span></label>
-      <label><input type="radio" name="sky" value="sereno"><span>Sereno</span></label>
-      <label><input type="radio" name="sky" value="pioggia"><span>Pioggia</span></label>
-    </fieldset>
-    <fieldset id="rich"><legend>Dettagli della strada: insegne, vetrine, dehors</legend>
-      <label><input type="radio" name="rich" value="si"><span>Attivi</span></label>
-      <label><input type="radio" name="rich" value="no" checked><span>Spenti, più fluido</span></label>
-    </fieldset>
     <p id="now" role="status"></p>
-    <div class="go"><button id="drive" class="main" disabled>Preparo la città…</button><button id="sit" disabled>Sali da passeggero</button><button id="ride" disabled>Guarda dalla cabina</button></div>
+    <div class="go"><button id="drive" class="main" disabled>Preparo la città…</button><button id="sit" disabled>Sali da passeggero</button></div>
     <progress id="load" max="100" value="2"></progress>
     <small id="keys">Tastiera: freccia su per la marcia, giù per il freno, spazio emergenza, P porte, B campana, V vista, A automatica. Trascina per guardarti intorno.</small>
-    <small>Edifici, portici e binari: © OpenStreetMap, tramite Overture Maps. Altezze: Comune di Bologna, CC BY 4.0. Foto delle facciate: Wikimedia Commons, <a href="https://github.com/ghirardinicola/bolo-tram/blob/main/facades/CREDITS.md" target="_blank" rel="noopener">autori e licenze</a>. Meteo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> e <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>, CC BY 4.0.</small>
+    <details><summary>Crediti</summary><small>Edifici, portici e binari: © OpenStreetMap, tramite Overture Maps. Altezze: Comune di Bologna, CC BY 4.0. Foto delle facciate: Wikimedia Commons, <a href="https://github.com/ghirardinicola/bolo-tram/blob/main/facades/CREDITS.md" target="_blank" rel="noopener">autori e licenze</a>. Meteo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> e <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>, CC BY 4.0.</small></details>
   </div>
 </section>
 
 <div id="hud" hidden>
   <div id="sidebox" hidden><span id="sidelab"></span></div>
-  <div id="line"><div><span id="nextlab">Prossima fermata</span><strong id="next"></strong></div><i id="bar"></i></div>
+  <div id="top"><div id="line" role="status"><strong id="next"></strong><b id="dist"></b><i id="bar"></i></div><button id="menub" aria-expanded="false" aria-controls="menu">Menu</button></div>
   <div id="poi" role="status"></div>
-  <div id="msg" role="status"></div>
-  <div id="seats" hidden><button data-seat="sx">Sinistra</button><button data-seat="dx">Destra</button><button data-seat="su">In piedi davanti</button><button id="mute2">Audio</button><button id="off">Scendi</button></div>
+  <div id="menu" hidden><button id="cam">Cambia vista</button><button id="auto">Guida automatica</button><button id="mute">Togli l’audio</button><button id="rich">Insegne e vetrine</button><button id="off">Esci</button><button id="resume" class="main">Riprendi</button></div>
+  <div id="seats" hidden><button data-seat="sx">Sinistra</button><button data-seat="su">Davanti</button><button data-seat="dx">Destra</button></div>
   <div id="desk">
-    <div id="pow" class="lv" role="slider" aria-label="Leva di marcia" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" tabindex="0"><b>Marcia</b><div class="slot"></div><div class="knob"></div></div>
     <div id="inst">
+      <button id="bell">Campana</button><button id="doors" hidden>Apri porte</button>
       <div id="speed"><b id="kmh">0</b><span>km/h</span><em id="lim">50</em></div>
-      <div class="dial"><span>Alla fermata</span><b id="dist"></b></div>
-      <div class="dial" id="time"><span id="clocklab">Tempo</span><b id="clock"></b></div>
     </div>
-    <div id="brk" class="lv" role="slider" aria-label="Leva del freno" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" tabindex="0"><b>Freno</b><div class="slot"></div><div class="knob"></div></div>
-    <div id="btns"><button id="doors">Porte</button><button id="bell">Campana</button><button id="cam">Vista</button><button id="auto">Auto</button><button id="mute">Audio</button></div>
+    <div id="lev" role="slider" aria-label="Leva: su marcia, giù freno" aria-orientation="vertical" aria-valuemin="-5" aria-valuemax="4" aria-valuenow="0" tabindex="0"><b>Marcia</b><div class="slot"><div class="knob"></div></div><b>Freno</b></div>
   </div>
 </div>
 
