@@ -1,9 +1,10 @@
 # BoloTram
 
-Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida dalla cabina lungo
-via dell'Indipendenza, fin dove si aprono il Nettuno e Piazza Maggiore. Si può anche percorrere la Linea Rossa dal capolinea
-Fiera Michelino a Emilio Lepido: 12 km e 24 fermate, circa mezz'ora. Si parte da Fiera Michelino, via Stalingrado, via
-dell'Indipendenza o Porta San Felice.
+Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida dalla cabina lungo via dell'Indipendenza e via Ugo Bassi,
+passando davanti al Nettuno.
+
+Il resto della Linea Rossa, da Fiera Michelino a Emilio Lepido (12 km e 24 fermate), è nel codice ma non nel gioco pubblico:
+si apre aggiungendo `?linea` all'indirizzo.
 
 ## Provarlo
 
