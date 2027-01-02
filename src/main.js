@@ -278,8 +278,8 @@ function layout() { // decide dove vanno strada e vista laterale
   const wide = innerWidth > innerHeight * 1.15, on = mode === 'game' && view === 'cabina' && both; if (on === side.on && (!on || (side.wide === wide && side.box))) return;
   side.on = on; side.wide = wide; side.box = null; $('sidebox').hidden = !on; $('hud').classList.toggle('side', on && wide); pane.x = 0; pane.w = innerWidth;
   if (on) {
-    const W = Math.round(wide ? Math.min(innerWidth * .28, 400) : innerWidth), H = wide ? innerHeight : Math.round(Math.min(innerHeight * .27, 230)), solo = wide && innerWidth - W >= 700, top = wide ? 0 : innerHeight - deskH - 14 - H, g = 8;
-    if (wide) { pane.x = W; pane.w = innerWidth - W; } $('hud').style.setProperty('--sw', W + 'px'); $('hud').classList.toggle('solo', solo); Object.assign($('sidebox').style, { left: '0', top: top + 'px', width: W + 'px', height: H + 'px' });
+    const W = Math.round(wide ? Math.min(innerWidth * .28, 400) : innerWidth), H = wide ? innerHeight : Math.round(Math.min(innerHeight * .27, 230)), solo = wide && innerWidth - W >= 450, top = wide ? 0 : innerHeight - deskH - 14 - H, g = 8;
+    if (wide) { pane.x = W; pane.w = innerWidth - W; } $('hud').style.setProperty('--sw', W + 'px'); $('hud').classList.toggle('largo', solo); Object.assign($('sidebox').style, { left: '0', top: top + 'px', width: W + 'px', height: H + 'px' });
     const w = W - g * 2, h = (wide ? innerHeight - (solo ? g : deskH + 16) : H - g) - HEAD; side.box = [g, top + HEAD, w, h]; const r = Math.min(ratio, 1.5); side.rt?.dispose(); side.rt = new THREE.WebGLRenderTarget(w * r, h * r, { type: THREE.HalfFloatType, stencilBuffer: true, samples: low ? 0 : 4 }); flat.m.map = side.rt.texture; flat.m.needsUpdate = true; side.cam.aspect = w / h; side.cam.fov = h > w * 1.2 ? 74 : 60; side.cam.updateProjectionMatrix(); side.n = 0;
   }
   camera.aspect = pane.w / innerHeight;
@@ -311,7 +311,7 @@ function step(dt, t, raw = dt) {
   acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (world.rich.on && world.rich.fx) world.rich.fx = false; else if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); world.people.slim(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
 }
 let paused = false, fixed = false;
-function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); pane.x = 0; pane.w = innerWidth; side.on = false; $('sidebox').hidden = true; $('hud').classList.remove('side', 'solo'); camera.aspect = innerWidth / innerHeight; if (!$('hud').hidden) deskH = G?.ride ? 60 : $('desk').offsetHeight; camera.updateProjectionMatrix(); }
+function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); pane.x = 0; pane.w = innerWidth; side.on = false; $('sidebox').hidden = true; $('hud').classList.remove('side', 'largo'); camera.aspect = innerWidth / innerHeight; if (!$('hud').hidden) deskH = G?.ride ? 60 : $('desk').offsetHeight; camera.updateProjectionMatrix(); }
 
 // ------------------------------------------------------------ comandi
 let closeMenu = () => { }, umarell = () => { };

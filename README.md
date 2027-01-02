@@ -73,7 +73,8 @@ vengono anche la rampa balaustrata del Pincio, le ali basse dell'Arena e le tint
 Da foto anche i piani superiori di altri sedici palazzi fra via dell'Indipendenza e via Ugo Bassi, e il fianco di Palazzo
 d'Accursio con la Fontana Vecchia. Di questi palazzi si vede una campata vera ripetuta per tutta la lunghezza: bordo e numero
 esatto delle finestre possono non tornare, e l'isolato neogotico di fronte a quello fotografato usa la stessa foto. I portici sotto sono modellati
-guardando le foto (altezza, passo degli archi, colori); le vetrine sono inventate. Posizione dei palazzi nelle foto dedotta da
+guardando le foto (altezza, passo degli archi, colori, e la forma di pilastri, colonne, zoccoli, capitelli e ghiere, in `src/portico.js`, con
+misure stimate a occhio); le vetrine sono inventate. Posizione dei palazzi nelle foto dedotta da
 targhe stradali, insegne e ordine degli isolati.
 
 Ricostruito da descrizioni scritte, non da foto: Palazzo Maccaferri.

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { rgb } from './geo.js';
 import { Face } from './landmarks.js';
-import { arcade } from './city.js';
+import { arcade } from './portico.js';
 
 const SAND = rgb('#dccaa6'), COTTO = rgb('#c98562'), IRON = rgb('#2c302e'), GLASS = rgb('#56666c');
 const extra = []; // insegne e fregi: piccole mesh con texture propria
