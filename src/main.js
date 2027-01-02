@@ -14,7 +14,7 @@ import { T, lang, setLang, page } from './lang.js';
 import { Sipario } from './sipario.js';
 import { TramBody, Cab, Motion, LENGTH, NOTCH_MIN, NOTCH_MAX } from './tram.js';
 import { Sound } from './audio.js';
-import { Guide, tour } from './guida.js';
+import { Guide, tour, wikiOf } from './guida.js';
 import { legTime, stopPoints, total, best } from './punti.js';
 
 const $ = id => document.getElementById(id), low = matchMedia('(pointer:coarse)').matches || innerWidth < 800;
@@ -208,7 +208,7 @@ function hud(dt) {
 // da passeggero lo sguardo va da solo verso i monumenti, e sotto compare la loro didascalia
 const AHEAD = () => camera.aspect < 1 ? .42 : .55; let shown = null, seatK = 0;
 function guideStep(dt) {
-  const u = G.guide, g = world.tram.s[2], t = u.at(G.m.s - HALF); if (t !== shown) { shown = t; if (t) { const row = (tag, text) => Object.assign(document.createElement(tag), { textContent: text }); $('poi').replaceChildren(row('b', T(t.name)), row('i', T(t.when)), row('span', T(t.text))); $('poi').classList.add('on', 'guida'); } else { $('poi').classList.remove('on'); } }
+  const u = G.guide, g = world.tram.s[2], t = u.at(G.m.s - HALF); if (t !== shown) { shown = t; if (t) { const row = (tag, text) => Object.assign(document.createElement(tag), { textContent: text }); $('poi').replaceChildren(row('b', T(t.name)), row('i', T(t.when)), row('span', T(t.text)), Object.assign(row('a', 'Wikipedia'), { href: wikiOf(t, lang()), target: '_blank', rel: 'noopener', ariaLabel: T('{0} su Wikipedia', T(t.name)) })); $('poi').classList.add('on', 'guida'); } else { $('poi').classList.remove('on'); } }
   if (view !== 'posto') return; if (!u.off && (look.x || look.y)) { u.x += look.x; u.y += look.y; look = { x: 0, y: 0 }; }
   u.turn(dt, g.rotation.y, [g.position.x, -g.position.z, g.position.y + 1.62], AHEAD()); if (u.k !== seatK) { seatK = u.k; seat = u.k > 0 ? 'sx' : 'dx'; markSeat(); }
 }
@@ -289,6 +289,7 @@ function bind() {
   const muteLabel = () => { $('mute').textContent = T(sound.muted ? 'Accendi l’audio' : 'Togli l’audio'); }, other = () => { $('lingua').lang = lang() === 'it' ? 'en' : 'it'; $('lingua').textContent = lang() === 'it' ? 'English' : 'Italiano'; }; other();
   $('lingua').onclick = () => { setLang(lang() === 'it' ? 'en' : 'it'); other(); muteLabel(); richLabel(); nowText(); $('poi').classList.remove('on'); shown = null; msgT = .001; };
   const act = { doors: toggleDoors, bell: ring, cam: () => { const k = VIEWS[(VIEWS.indexOf(both ? VIEWS[1] : view) + 1) % VIEWS.length]; both = k === VIEWS[1]; view = both ? VIEWS[0] : k; look = { x: 0, y: 0 }; message(T('Vista: {0}', T(k)), 1.5); }, auto: () => { G.auto = !G.auto; $('auto').setAttribute('aria-pressed', G.auto); message(G.auto ? 'Guida automatica' : 'Ora guidi tu', 2); }, mute: () => { sound.muted = !sound.muted; muteLabel(); } }; for (const k in act) $(k).addEventListener('click', e => { act[k](); if (e.detail) e.currentTarget.blur(); }); // senza fuoco sul pulsante lo spazio resta il freno di emergenza
+  document.addEventListener('visibilitychange', () => { sound.c?.[document.hidden ? 'suspend' : 'resume'](); }); // silenzio mentre si legge un'altra pagina
   addEventListener('keydown', e => { if (mode !== 'game') return; const k = e.key.toLowerCase(), m = G.m; if (G.ride) { if (k === 'm') act.mute(); else if (k === 'v') sitAt({ sx: 'dx', dx: 'fuori', fuori: 'alto', alto: 'sx' }[seat]); return; } if (['arrowup', 'w'].includes(k)) { manual(); setNotch(m.notch + 1); } else if (['arrowdown', 's'].includes(k)) { manual(); setNotch(m.notch - 1); } else if (k === ' ') { if (e.target.tagName === 'BUTTON') return; manual(); setNotch(-5); } else if (k === 'p') act.doors(); else if (k === 'b') act.bell(); else if (k === 'v') act.cam(); else if (k === 'a') act.auto(); else if (k === 'm') act.mute(); else return; e.preventDefault(); });
   const sitAt = v => { seat = v; view = { fuori: 'inseguimento', alto: 'dall’alto' }[v] || 'posto'; // le viste esterne sono solo di chi viaggia
     look = { x: 0, y: 0 }; const u = G?.guide; if (u && view === 'posto') { u.k = seatK = v === 'sx' ? 1 : -1; u.x = u.k * AHEAD(); u.y = .07; u.lean = u.k; u.pause(); } markSeat(); }; for (const b of $('seats').querySelectorAll('[data-seat]')) b.addEventListener('click', () => sitAt(b.dataset.seat));

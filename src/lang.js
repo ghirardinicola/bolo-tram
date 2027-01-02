@@ -30,6 +30,7 @@ const EN = {
   'Sei a Borgo Panigale': 'You are in Borgo Panigale', 'Sei in via Ugo Bassi': 'You are in Via Ugo Bassi', 'Sei in piazza': 'You are in the square', 'Tranviere provetto': 'Expert tram driver', 'Bella corsa': 'Nice run', 'Corsa da rodare': 'Needs practice', 'Passeggeri scossi': 'Shaken passengers',
   '{0} punti su 100. {1}': '{0} points out of 100. {1}', 'Precisione alle fermate': 'Stopping accuracy', 'Puntualità': 'Punctuality', 'Oltre il limite': 'Over the limit', 'Frenate brusche': 'Hard braking', 'Pedoni non avvisati': 'Pedestrians not warned',
   // guida turistica del passeggero
+  '{0} su Wikipedia': '{0} on Wikipedia',
   '1893-1896, Tito Azzolini e Attilio Muggia': '1893-1896, Tito Azzolini and Attilio Muggia',
   'L’ingresso monumentale alla Montagnola, una collina artificiale nata dalle macerie del castello di Galliera.': 'The grand entrance to Montagnola park, an artificial hill made from the rubble of Galliera Castle.',
   'Facciata del 1892': 'Facade of 1892',
