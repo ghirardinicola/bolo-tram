@@ -54,6 +54,7 @@ small{display:block;margin-top:12px;font-size:13px;opacity:.85}
 #dice b{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif;margin-bottom:3px}
 #dice::after{content:"";position:absolute;left:var(--punta);bottom:-9px;margin-left:-9px;border:9px solid transparent;border-top-color:var(--cream);border-bottom:0}#dice.lontano::after{display:none}
 #hud.umarell #line{visibility:hidden}
+#andoma{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;padding:0 12px}#andoma[hidden]{display:none}#andoma button{min-width:140px}
 #desk{text-shadow:0 0 3px #000,0 1px 4px #000;position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;height:calc(196px + env(safe-area-inset-bottom));padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgb(14 17 19/.55);font-variant-numeric:tabular-nums}
 #lev{display:flex;flex-direction:column;align-items:center;gap:22px;border-radius:12px;width:84px;height:100%;flex:none;cursor:grab;touch-action:none}
 #lev>b{font:600 16px/1 "Barlow Condensed",sans-serif}
