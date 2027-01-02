@@ -39,6 +39,9 @@ Reale, da [OpenStreetMap](https://www.openstreetmap.org/copyright) tramite [Over
 (release 2026-12-16): tracciato dei binari, posizione delle fermate, pianta degli edifici, portici, strade, alberi,
 lampioni e nomi dei negozi.
 
+Reali, dalla [Carta Tecnica Comunale](https://opendata.comune.bologna.it/explore/dataset/c_a944ctc_edifici_pl/) del Comune di Bologna (CC BY 4.0):
+altezze di gronda e volumi degli edifici del centro, entro circa 950 m dal Nettuno.
+
 Modellati a mano sulle piante reali: Nettuno, San Petronio, Palazzo d'Accursio, Palazzo Re Enzo, Podestà,
 Palazzo dei Notai, San Pietro, le Due Torri, Porta Galliera, la scalinata del Pincio, Garibaldi, il Sacro Cuore
 e l'atrio della stazione.
@@ -49,7 +52,13 @@ licenze sono in [facades/CREDITS.md](facades/CREDITS.md). Il fianco di Casa Stag
 Rizzoli specchiata; i lati di Majani ripetono il suo fronte; il palazzo davanti al Pincio ripete due campate. Dalle foto
 vengono anche la rampa balaustrata del Pincio, le ali basse dell'Arena e le tinte di una decina di palazzi.
 
-Ricostruiti da descrizioni scritte, non da foto: Grand Hotel Majestic, Palazzo Maccaferri, palazzi Cavalieri, Finzi e Treves.
+Da foto anche i piani superiori di altri sedici palazzi fra via dell'Indipendenza e via Ugo Bassi, e il fianco di Palazzo
+d'Accursio con la Fontana Vecchia. Di questi palazzi si vede una campata vera ripetuta per tutta la lunghezza: bordo e numero
+esatto delle finestre possono non tornare, e l'isolato neogotico di fronte a quello fotografato usa la stessa foto. I portici sotto sono modellati
+guardando le foto (altezza, passo degli archi, colori); le vetrine sono inventate. Posizione dei palazzi nelle foto dedotta da
+targhe stradali, insegne e ordine degli isolati.
+
+Ricostruito da descrizioni scritte, non da foto: Palazzo Maccaferri.
 
 Il tram riprende dalle foto della stampa forme e colori di quello vero (bronzo, porte rosso scuro, musetto nero); nessuna
 foto è inclusa nel gioco. L'interno è immaginato: non ho trovato foto utilizzabili come riferimento.
@@ -62,7 +71,7 @@ Dai binari mappati mancano il ramo per il CAAB e la tratta di Corticella: qui no
 Porta San Felice e via Matteotti, come quello vero. Porta San Felice, il canale scoperto in via Riva di Reno e il Reno a
 Pontelungo hanno pianta reale e alzato stimato. Il piccolo dislivello dei cavalcavia e dei sottopassi non è riprodotto.
 
-Stimati: le altezze dove mancano nei dati, e colori e disegno delle facciate, che sono generati in cinque stili alternati lungo la via.
+Stimati: le altezze fuori dal centro dove mancano nei dati, e colori e disegno delle facciate, che sono generati in cinque stili alternati lungo la via.
 Tavolini, vasi, tende e bandiere sono inventati; i tavolini stanno davanti a bar e locali che esistono.
 Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
 
@@ -70,7 +79,7 @@ Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie d
 
 - `src/main.js` ciclo di gioco, camera, comandi, punteggio
 - `src/tram.js` modello del tram, cabina, dinamica di marcia
-- `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi di via dell'Indipendenza · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
+- `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi dalle foto · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
 - `facades/` facciate dalle foto · `data/` dati già pronti · `tools/` script Python che li rigenerano
 
@@ -81,8 +90,10 @@ python3 tools/build_city.py .cache
 python3 tools/apply_photos.py
 python3 tools/fetch_overture.py .cache-linea linea
 python3 tools/build_line.py .cache-linea
+python3 tools/build_volumes.py .cache-comune
+python3 tools/apply_facades.py
 ```
 
 Per rifare le texture: `python3 tools/build_facades.py cartella_foto` (servono `opencv-python-headless` e `numpy`).
 
-Three.js 0.170 è in `vendor/` (licenza MIT). I dati in `data/` derivano da OpenStreetMap e sono sotto licenza ODbL.
+Three.js 0.170 è in `vendor/` (licenza MIT). I dati in `data/` derivano da OpenStreetMap e sono sotto licenza ODbL; le altezze del centro dalla Carta Tecnica Comunale del Comune di Bologna (CC BY 4.0).
