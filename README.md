@@ -72,7 +72,8 @@ targhe stradali, insegne e ordine degli isolati.
 Ricostruito da descrizioni scritte, non da foto: Palazzo Maccaferri.
 
 Il tram riprende dalle foto della stampa forme e colori di quello vero (bronzo, porte rosso scuro, musetto nero); nessuna
-foto è inclusa nel gioco. L'interno è immaginato: non ho trovato foto utilizzabili come riferimento.
+foto è inclusa nel gioco. L'interno segue le foto del tram ancora in fabbrica, pubblicate nel marzo 2025 (sedili
+in finto legno a coppie, pannelli rossi, luci a striscia); disposizione dei posti e dettagli sono approssimati.
 
 Le velocità massime sono quelle del [progetto di fattibilità](https://www.trambologna.it/wp-content/uploads/documenti-ufficiali/linea-rossa/00_elaborati-generali/B381-SF-ESE-RD001B.pdf):
 20 km/h in centro, 30 a San Felice e nel centro di Borgo Panigale, 50 altrove, meno nelle curve (queste calcolate dal raggio).
