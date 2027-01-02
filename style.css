@@ -26,7 +26,7 @@ small{display:block;margin-top:12px;font-size:13px;opacity:.85}
 #hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #hud button,#lev{pointer-events:auto}
 #hud.side{padding-left:calc(var(--sw) + 12px)}
-#hud.solo #desk{left:var(--sw)}
+#hud.largo #desk{left:var(--sw)}
 /* il riquadro è una cornice piena attorno al vetro: l'immagine la disegna il canvas sotto */
 #sidebox{position:absolute;border:8px solid #15191c;border-top-width:30px;box-shadow:0 0 0 3px var(--yel)}
 #sidelab{position:absolute;left:2px;top:-26px;font:600 17px/22px "Barlow Condensed",sans-serif;white-space:nowrap}
@@ -49,6 +49,8 @@ small{display:block;margin-top:12px;font-size:13px;opacity:.85}
 #parola{position:fixed;z-index:6;left:50%;top:26%;transform:translateX(-50%);width:min(300px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border-radius:14px;background:var(--cream);color:#3a120c;text-align:center;box-shadow:0 0 0 100vmax rgba(20,8,24,.6)}#parola[hidden]{display:none}
 #parola label{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif;margin-bottom:10px}#parola input{width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #8e1a2a;border-radius:10px;background:#fff;color:#3a120c;font:500 18px Barlow,sans-serif;text-align:center}
 #parola p{min-height:20px;margin:6px 0;font-size:15px}#parola div{display:flex;gap:10px}#parola div button{flex:1}#lascia{color:var(--cream)}@media(max-height:460px){#parola{top:8px}}
+/* in orizzontale la tastiera lascia poco posto: campo e pulsanti su una riga sola */
+@media(max-height:460px) and (min-width:520px){#parola{width:min(560px,calc(100vw - 32px));padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center}#parola label{grid-column:1/-1;margin:0}#parola p{grid-column:1/-1;order:1;min-height:0;margin:0}#parola p:empty{display:none}}
 /* fumetto degli umarell: bolognese grande, traduzione sotto */
 #dice{position:fixed;left:0;top:0;width:max-content;max-width:min(300px,calc(100vw - 20px));padding:9px 14px 10px;border-radius:12px;background:var(--cream);color:#3a120c;text-align:center;font-size:15px;line-height:1.25;text-wrap:balance}
 #dice b{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif;margin-bottom:3px}
