@@ -39,6 +39,9 @@ const trams = {}; function tram(L, h) {
 }
 const HEART = [[1, 0], [2, 0], [4, 0], [5, 0], ...[1, 2].flatMap(y => [0, 1, 2, 3, 4, 5, 6].map(x => [x, y])), ...[1, 2, 3, 4, 5].map(x => [x, 3]), [2, 4], [3, 4], [4, 4], [3, 5]], LETTERS = ['#ff6fa8', '#ffd34d', '#5fd0c8', '#ff9a3c', '#ffffff'];
 
+// il claim sul sipario chiuso: righe da 18 caratteri al massimo, e la chiusa a colori da 12
+const CLAIM = [['PROPRIO NON RIESCI', 'AD ASPETTARE', 'IL TRAM?'], 'GUIDALO TU!'];
+
 export class Sipario {
   constructor(canvas) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.open = 0; this.stage = true; this.ready = false; this.load = 0; this.hover = -1; this.t = 0; this.last = 0; this.came = 0; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; this.size();
@@ -55,12 +58,12 @@ export class Sipario {
   buttons(list) { this.hot = list; list.forEach((b, i) => { const on = () => { this.hover = i; }, off = () => { this.hover = -1; }; b.addEventListener('pointerenter', on); b.addEventListener('focus', on); b.addEventListener('pointerleave', off); b.addEventListener('blur', off); }); this.size(); }
   // il disegno gira solo finché c'è qualcosa da vedere
   run() { if (this.going) return; this.going = true; this.last = performance.now(); const f = n => { const dt = Math.min(.1, (n - this.last) / 1000); this.last = n; this.t += dt; this.move?.(dt); this.came = this.stage && this.open > .25 ? this.came + dt : this.calm ? 9 : 0; this.draw(); if (this.stage || this.move) requestAnimationFrame(f); else { this.going = false; this.c.hidden = true; } }; this.c.hidden = false; requestAnimationFrame(f); }
-  slide(to, time) { return new Promise(done => { const from = this.open; let u = 0; this.move = dt => { u = Math.min(1, u + dt / time); this.open = from + (to - from) * u; if (u === 1) { this.move = null; done(); } }; this.run(); }); }
+  slide(to, time) { this.seen = true; return new Promise(done => { const from = this.open; let u = 0; this.move = dt => { u = Math.min(1, u + dt / time); this.open = from + (to - from) * u; if (u === 1) { this.move = null; done(); } }; this.run(); }); }
   async swap(change, stage = false) { await this.slide(0, .5); await change(); this.stage = stage; if (stage) this.c.hidden = false; await this.slide(stage ? 1 : 1.25, stage ? 1.1 : .8); }
   text(s, x, y, size, color, shadow = INK) { const g = this.g; g.font = `${size}px ${FONT}`; g.textBaseline = 'top'; const w = g.measureText(s).width, X = Math.round(x - w / 2); g.fillStyle = shadow; g.fillText(s, X + 1, y + 1); g.fillStyle = color; g.fillText(s, X, y); return w; }
-  big(s, x, y, size, from) { // lettere colorate con contorno e spessore
+  big(s, x, y, size, from, color) { // lettere colorate, o di un colore solo, con contorno e spessore
     const g = this.g; g.font = `${size}px ${FONT}`; g.textBaseline = 'top'; const w = g.measureText(s).width; let X = Math.round(x - w / 2); g.fillStyle = '#3a1a3a'; for (let n = 1; n <= Math.max(2, Math.round(size / 8)); n++) g.fillText(s, X + n, y + n); g.fillStyle = INK; for (const a of [-2, 0, 2]) for (const b of [-2, 0, 2]) if (a || b) g.fillText(s, X + a, y + b);
-    [...s].forEach((c, i) => { g.fillStyle = LETTERS[(i + from) % 5]; g.fillText(c, X, y); X += g.measureText(c).width; }); return w;
+    [...s].forEach((c, i) => { g.fillStyle = color || LETTERS[(i + from) % 5]; g.fillText(c, X, y); X += g.measureText(c).width; }); return w;
   }
   heart(x, y, k) { this.g.fillStyle = '#ff4f7a'; for (const [a, b] of HEART) this.g.fillRect(Math.round(x + a * k), Math.round(y + b * k), k, k); }
   drape(x, w, right) { // un telo con le sue pieghe e l'embrasse dorata
@@ -86,6 +89,10 @@ export class Sipario {
     const c = Math.round(this.stage ? W / 2 - open * (W / 2 - this.side) : W / 2 * (1 - open / 1.25)), top = this.stage || open < 1 ? 0 : -Math.round((open - 1) * 120); this.drape(0, c, false); this.drape(W - c, c, true);
     g.fillStyle = '#8e1a2a'; g.fillRect(0, top, W, 16); for (let x = 0; x < W; x += 24) { g.fillStyle = '#8e1a2a'; g.fillRect(x + 2, top + 16, 20, 5); g.fillStyle = '#f2c84a'; g.fillRect(x + 11, top + 21, 2, 3); } g.fillStyle = '#f2c84a'; g.fillRect(0, top + 14, W, 2);
     if (!this.stage) return;
+    if (!this.seen && !this.fail) { // il claim si legge solo prima che il sipario si apra
+      const [ask, end] = CLAIM, lines = this.tall ? ask : [ask[0], ask.slice(1).map(q => T(q)).join(' ')]; let y = Math.round(H * .55 - (this.tall ? H * .1 + 90 : 88)); for (const q of lines) { this.big(T(q), W / 2, y, 10, 0, '#fff7e8'); y += 17; }
+      this.big(T(end), W / 2, y + 7 + Math.round(Math.sin(t * 2) * 2), 16, 0);
+    }
     if (open === 0 && !this.move) { const s = this.fail ? [T('NON RIESCO A CARICARE')] : !this.ready ? [T('PREPARO LA CITTÀ…')] : this.tall ? [T('TOCCA PER APRIRE'), T('IL SIPARIO')] : [`${T('TOCCA PER APRIRE')} ${T('IL SIPARIO')}`], y = Math.round(H * .6), h = s.length * 12 + 9 + (this.ready ? 0 : 8), w = this.tall ? 170 : 260;
       g.fillStyle = 'rgba(42,16,48,.8)'; g.fillRect((W - w) / 2, y - 6, w, h); s.forEach((q, i) => this.text(q, W / 2, y + i * 12, 8, '#fff')); if (!this.ready) { g.fillStyle = '#5e0e1a'; g.fillRect(W / 2 - 60, y + 14, 120, 3); g.fillStyle = '#f2c84a'; g.fillRect(W / 2 - 60, y + 14, 1.2 * this.load, 3); } }
     this.text('A G.M. PRODUCTION · 2027', W / 2, H - 12, 6, 'rgba(255,240,200,.85)', 'rgba(42,16,48,.6)');

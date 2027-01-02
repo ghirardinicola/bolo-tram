@@ -3,6 +3,7 @@ const EN = {
   // avvio
   'Guida il tram lungo via dell’Indipendenza e via Ugo Bassi, passando davanti al Nettuno.': 'Drive the Bologna tram along Via dell’Indipendenza and Via Ugo Bassi, past the Fountain of Neptune.',
   'Percorso': 'Route', 'Partenza': 'Start', 'Arrivo': 'Destination', 'Il Nettuno': 'Neptune', 'Emilio Lepido, capolinea': 'Emilio Lepido, last stop',
+  'PROPRIO NON RIESCI': 'JUST CAN’T', 'AD ASPETTARE': 'WAIT FOR', 'IL TRAM?': 'THE TRAM?', 'GUIDALO TU!': 'DRIVE IT!', 'Proprio non riesci ad aspettare il tram? Guidalo tu!': 'Just can’t wait for the tram? Drive it!',
   'PREPARO LA CITTÀ…': 'BUILDING THE CITY…', 'NON RIESCO A CARICARE': 'COULD NOT LOAD', 'TOCCA PER APRIRE': 'TAP TO OPEN', 'IL SIPARIO': 'THE CURTAIN', 'SCEGLI CHI SEI': 'WHO ARE YOU?', 'AUTISTA': 'DRIVER', 'PASSEGGERO': 'PASSENGER', 'UMARELL': 'UMARELL',
   'Tocca per aprire il sipario': 'Tap to open the curtain', 'Autista: guida il tram': 'Driver: drive the tram', 'Passeggero, in sviluppo: sali e guarda la città': 'Passenger, in progress: hop on and enjoy the city', 'Umarell, closed beta: guarda passare i tram': 'Umarell, closed beta: watch the trams go by',
   'Non riesco a caricare la città: tocca per ricaricare': 'The city could not be loaded: tap to reload',
