@@ -5,7 +5,8 @@ import { buildLife } from './life.js';
 import { buildCity, buildGround, lanterns, signMats, signMeshes } from './city.js';
 import { loadFacades } from './facades.js';
 import { buildLandmarks } from './landmarks.js';
-import { buildStops, buildCatenary, buildTrees, buildFurniture, buildSky, Traffic, Rain } from './street.js';
+import { buildStops, buildPlanters, facing } from './stops.js';
+import { buildCatenary, buildTrees, buildFurniture, buildSky, Traffic, Rain } from './street.js';
 import { People } from './people.js';
 import { Line, buildOver } from './line.js';
 import { Rich, FROM, TO } from './rich.js';
@@ -290,8 +291,8 @@ async function boot() {
   world = { route, back, core, real, piazza, stops: real, mouth: { name: 'Via dell’Indipendenza', say: 'Via dell’Indipendenza', s: 1962 - HALF }, end: data.route.end, lim: limits(route) }; world.sky = buildSky(scene);
   const gr = buildGround(scene, data, route, back); scene.add(gr.side.mesh(M.brick)); await prog(70);
   const city = buildCity(core, data, route, M); await prog(82); city.flush(); await prog(86); buildLandmarks(core, route, data.route.landmarks, M); await prog(90);
-  buildStops(scene, route, real, M); buildCatenary(scene, route, back, real, route.start, inner[4].s - 22, M); buildCatenary(scene, route, back, real, 4440, route.length, M); buildOver(scene, data.linea.over, M); buildTrees(core, route, data.furniture.trees, low); world.fur = buildFurniture(core, route, data.furniture, M, lanterns); world.life = buildLife(core, data, route, back, city.fronts, M); await prog(95);
-  world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, inner, low); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0 }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
+  buildStops(scene, route, real, M, back); buildPlanters(core, route, back, M); buildCatenary(scene, route, back, real, route.start, inner[4].s - 22, M); buildCatenary(scene, route, back, real, 4440, route.length, M); buildOver(scene, data.linea.over, M); buildTrees(core, route, data.furniture.trees, low); world.fur = buildFurniture(core, route, data.furniture, M, lanterns, city.fronts); world.life = buildLife(core, data, route, back, city.fronts, M); await prog(95);
+  world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, [...inner, ...facing(route, back)], low); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0 }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
   // dettagli della strada: accesi da soli sul computer, sul telefono solo se richiesti
   world.rich = new Rich({ root: scene, scene: core, renderer, route, back, M, ground: gr.mats, fronts: [...city.fronts, ...city.sides], shops: data.furniture.shops, life: world.life, sun: sunL, low, old: new Set(signMeshes.filter(m => { const s = route.locate(m.position.x, -m.position.z).s; return s > FROM && s < TO; })) });
   const wish = saved() ?? (matchMedia('(pointer:coarse)').matches ? 'no' : 'si'); if (wish === 'si') await world.rich.set(true).catch(e => console.warn('dettagli', e)); richLabel();

@@ -92,7 +92,7 @@ Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie d
 
 - `src/main.js` ciclo di gioco, camera, comandi, punteggio
 - `src/tram.js` modello del tram, posto di guida, dinamica di marcia
-- `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi dalle foto · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
+- `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi dalle foto · `src/landmarks.js` monumenti · `src/stops.js` fermate e fioriere · `src/street.js` alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
 - `src/rich.js` dettagli della strada, che si possono spegnere · `src/richtex.js` i loro disegni
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
 - `facades/` facciate dalle foto · `data/` dati già pronti · `tools/` script Python che li rigenerano

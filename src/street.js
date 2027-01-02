@@ -1,31 +1,9 @@
-// Vita della strada: fermate, pali, alberi, lampioni, auto, persone, treni, cielo.
+// Vita della strada: pali, alberi, lampioni, auto, persone, treni, cielo.
 import * as THREE from 'three';
 import { Buf, rgb, pairs } from './geo.js';
 import { BRIDGE, hump, groundAt, rnd } from './route.js';
-import { label, uniforms } from './textures.js';
-const W = [1, 1, 1];
-
-export function buildStops(scene, route, stops, M) {
-  const B = new Buf(), glass = new THREE.MeshStandardMaterial({ color: '#9fb4b8', roughness: .08, metalness: .3, transparent: true, opacity: .35, depthWrite: false }), steel = rgb('#3a4145'), plat = rgb('#b8b2a8'), yel = rgb('#e8b21c');
-  for (const st of stops) {
-    const S = st.side, len = Math.max(36, st.len), lat = S * 2.95;
-    for (let s = st.s - len / 2; s < st.s + len / 2; s += 3) {
-      const a = route.at(s + 1.5, lat), r = Math.atan2(a.dn, a.dx), y = hump(s + 1.5); B.box(a.e, y, a.n, 3.02, .28, 2.7, r, plat, .5);
-      const k = route.at(s + 1.5, S * 1.78); B.box(k.e, y + .28, k.n, 3.02, .015, .35, r, yel);
-    }
-    for (const o of [-9, 3]) { // pensilina
-      const a = route.at(st.s + o + 3, S * 3.55), r = Math.atan2(a.dn, a.dx), y = hump(st.s + o) + .28;
-      for (const u of [-2.8, 2.8]) { const p = route.at(st.s + o + 3 + u, S * 4.05); B.box(p.e, y, p.n, .12, 2.6, .12, r, steel); }
-      B.box(a.e, y + 2.6, a.n, 6.6, .12, 1.9, r, steel); const g = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2), glass), q = route.at(st.s + o + 3, S * 4.05); g.position.set(q.e, y + 1.35, -q.n); g.rotation.y = r; g.material.side = THREE.DoubleSide; scene.add(g);
-      const c = route.at(st.s + o + 3, S * 3.7); B.box(c.e, y + .42, c.n, 2.6, .07, .45, r, rgb('#9a6b43')); for (const u of [-1, 1]) { const p = route.at(st.s + o + 3 + u, S * 3.7); B.box(p.e, y, p.n, .07, .42, .4, r, steel); }
-    }
-    const tx = label(st.name, { bg: '#b3261e', w: 1024, h: 128, font: '600 84px "Barlow Condensed","Arial Narrow",sans-serif' }), mt = new THREE.MeshStandardMaterial({ map: tx, emissive: '#fff', emissiveMap: tx, emissiveIntensity: .25, roughness: .5, side: THREE.DoubleSide });
-    for (const o of [-6, 6]) { const a = route.at(st.s + o, S * 3.5), m = new THREE.Mesh(new THREE.PlaneGeometry(4, .5), mt), r = Math.atan2(a.dn, a.dx); m.position.set(a.e, hump(st.s) + 3.25, -a.n); m.rotation.y = r - Math.PI / 2; m.scale.set(.65, 1, 1); scene.add(m); const n = m.clone(); n.rotation.y = r + Math.PI / 2; scene.add(n); m.material = n.material = mt.clone(); m.material.side = n.material.side = THREE.FrontSide;
-      const q = route.at(st.s + o, S * 4.2); B.box(q.e, hump(st.s), q.n, .1, 3.5, .1, r, steel); }
-    const e = route.at(st.s + 17.3, S * 1.9); B.box(e.e, hump(st.s + 17) + .28, e.n, .08, 1.5, .5, Math.atan2(e.dn, e.dx), yel); // segnale di arresto
-  }
-  scene.add(B.mesh(M.plain));
-}
+import { uniforms } from './textures.js';
+import { onStop } from './stops.js';
 
 export function buildCatenary(scene, route, back, stops, a0, endS, M) {
   const B = new Buf(), c = rgb('#4b5154'), pts = [];
@@ -67,12 +45,16 @@ export function buildTrees(scene, route, trees, low) {
   }
 }
 
-export function buildFurniture(scene, route, fur, M, lanterns = []) {
-  const B = new Buf(), iron = rgb('#2f3633'), lampPos = [];
-  for (const [x, y] of fur.lamps) { const e = x / 10, n = y / 10, l = route.locate(e, n); if (Math.abs(l.lat) < 2.4) continue; const z = groundAt(route, e, n); B.cyl(e, z, n, .09, .06, 5.4, 6, iron, .2, false); B.cyl(e, z + 5.4, n, .12, .3, .45, 6, rgb('#f8edc8')); B.cyl(e, z + 5.85, n, .34, .04, .25, 6, iron); lampPos.push(e, z + 5.6, -n); }
-  for (const [x, y] of fur.benches) { const e = x / 10, n = y / 10, l = route.locate(e, n); if (Math.abs(l.lat) < 5) continue; const r = route.heading(l.s), z = groundAt(route, e, n); B.box(e, z + .42, n, 1.7, .07, .45, r, rgb('#8d6844')); B.box(e, z, n, 1.3, .42, .3, r, iron); }
-  for (const [x, y] of fur.bollards) B.cyl(x / 10, groundAt(route, x / 10, y / 10), y / 10, .1, .1, .9, 6, iron);
-  for (const [x, y] of fur.bikes) { const l = route.locate(x / 10, y / 10); if (Math.abs(l.lat) < 5) continue; const r = route.heading(l.s), z = groundAt(route, x / 10, y / 10); for (let k = 0; k < 5; k++) { const e = x / 10 + Math.cos(r) * k * .6, n = y / 10 + Math.sin(r) * k * .6, c = rgb(['#b33', '#357', '#333', '#c92', '#586'][(k + x) % 5 | 0] || '#333'); for (const o of [-.5, .5]) { const q = [e - Math.sin(r) * o, n + Math.cos(r) * o]; for (let j = 0; j < 10; j++) { const a = j / 10 * 6.28, b = (j + 1) / 10 * 6.28, P = (t, h) => [q[0] - Math.sin(r) * Math.cos(t) * h, z + .34 + Math.sin(t) * h, -(q[1] + Math.cos(r) * Math.cos(t) * h)]; B.quad(P(a, .29), P(b, .29), P(b, .34), P(a, .34), 0, 0, .1, .1, iron); B.quad(P(b, .29), P(a, .29), P(a, .34), P(b, .34), 0, 0, .1, .1, iron); } } B.box(e, z + .5, n, .04, .05, .9, r, c); B.box(e, z + .8, n, .04, .05, .7, r, c); } }
+// fronts: in via dell'Indipendenza e via Ugo Bassi non ci sono pali, i fari stanno sui portici e sulle facciate
+export function buildFurniture(scene, route, fur, M, lanterns = [], fronts = []) {
+  const wallOf = (e, n) => { let b = null, D = 4.5; for (const f of fronts) { const x = e - f.a[0], y = n - f.a[1], u = x * f.dx + y * f.dn, d = x * f.nx + y * f.nn; if (u > -1 && u < f.L + 1 && Math.abs(d) < D) { D = Math.abs(d); b = { f, u: Math.max(.3, Math.min(f.L - .3, u)) }; } } return b; };
+  const B = new Buf(), iron = rgb('#2f3633'), lampPos = [], lampLow = [];
+  for (const [x, y] of fur.lamps) { const e = x / 10, n = y / 10, l = route.locate(e, n); if (Math.abs(l.lat) < 2.4) continue; const z = groundAt(route, e, n);
+    const g = l.s > 1985 && l.s < 3420 && Math.abs(l.lat) < 16 && wallOf(e, n); if (g) { const { f, u } = g, r = Math.atan2(f.dn, f.dx), P = d => [f.a[0] + f.dx * u + f.nx * d, f.a[1] + f.dn * u + f.nn * d], a = P(.3), b = P(.62); B.box(a[0], z + 4.62, a[1], .05, .05, .6, r, iron); B.box(b[0], z + 4.48, b[1], .34, .16, .24, r, iron); B.box(b[0], z + 4.46, b[1], .28, .02, .2, r, rgb('#f8edc8'), .25, false); lampPos.push(b[0], z + 4.4, -b[1]); lampLow.push(z); continue; }
+    if (onStop(e, n, .2)) continue; lampLow.push(z); B.cyl(e, z, n, .09, .06, 5.4, 6, iron, .2, false); B.cyl(e, z + 5.4, n, .12, .3, .45, 6, rgb('#f8edc8')); B.cyl(e, z + 5.85, n, .34, .04, .25, 6, iron); lampPos.push(e, z + 5.6, -n); }
+  for (const [x, y] of fur.benches) { const e = x / 10, n = y / 10, l = route.locate(e, n); if (Math.abs(l.lat) < 5 || onStop(x / 10, y / 10, .5)) continue; const r = route.heading(l.s), z = groundAt(route, e, n); B.box(e, z + .42, n, 1.7, .07, .45, r, rgb('#8d6844')); B.box(e, z, n, 1.3, .42, .3, r, iron); }
+  for (const [x, y] of fur.bollards) if (!onStop(x / 10, y / 10, .3)) B.cyl(x / 10, groundAt(route, x / 10, y / 10), y / 10, .1, .1, .9, 6, iron);
+  for (const [x, y] of fur.bikes) { const l = route.locate(x / 10, y / 10); if (Math.abs(l.lat) < 5 || onStop(x / 10, y / 10, .5)) continue; const r = route.heading(l.s), z = groundAt(route, x / 10, y / 10); for (let k = 0; k < 5; k++) { const e = x / 10 + Math.cos(r) * k * .6, n = y / 10 + Math.sin(r) * k * .6, c = rgb(['#b33', '#357', '#333', '#c92', '#586'][(k + x) % 5 | 0] || '#333'); for (const o of [-.5, .5]) { const q = [e - Math.sin(r) * o, n + Math.cos(r) * o]; for (let j = 0; j < 10; j++) { const a = j / 10 * 6.28, b = (j + 1) / 10 * 6.28, P = (t, h) => [q[0] - Math.sin(r) * Math.cos(t) * h, z + .34 + Math.sin(t) * h, -(q[1] + Math.cos(r) * Math.cos(t) * h)]; B.quad(P(a, .29), P(b, .29), P(b, .34), P(a, .34), 0, 0, .1, .1, iron); B.quad(P(b, .29), P(a, .29), P(a, .34), P(b, .34), 0, 0, .1, .1, iron); } } B.box(e, z + .5, n, .04, .05, .9, r, c); B.box(e, z + .8, n, .04, .05, .7, r, c); } }
   // pensiline dei binari e qualche treno in sosta
   for (const p of fur.trainplat) { const r = pairs(p); B.prism(r, 0, .55, rgb('#a8a39a'), .3); const c = r.reduce((s, q) => [s[0] + q[0] / r.length, s[1] + q[1] / r.length], [0, 0]), R = r.map(q => [c[0] + (q[0] - c[0]) * .55, c[1] + (q[1] - c[1]) * .55]); B.prism(R, 4.3, 4.6, rgb('#8d9092'), .3); B.flat(R.slice().reverse(), [], 4.3, rgb('#555'), .3); for (let k = 0; k < R.length; k += 3) B.cyl(R[k][0], .5, R[k][1], .12, .12, 3.9, 6, iron); }
   let t = 0; for (const r of fur.rails) { const p = pairs(r), a = p[0], b = p[p.length - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (L < 150 || m[1] > 1420 || m[1] < 1300 || rnd(a[0], 3) < .45 || t > 5) continue; t++; const red = t % 2, col = red ? rgb('#a81e22') : rgb('#e4e6e6'), P = new Path2(p); for (let s = 8; s < Math.min(P.L - 28, 190); s += 26) { const q = P.at(s), w = P.at(s + 25), an = Math.atan2(w[1] - q[1], w[0] - q[0]), c = [(q[0] + w[0]) / 2, (q[1] + w[1]) / 2]; B.box(c[0], .5, c[1], 25.2, 3.4, 2.8, an, col); B.box(c[0], 2, c[1], 23, .9, 2.86, an, rgb('#1d2226')); B.box(c[0], 1.1, c[1], 25.2, .35, 2.84, an, red ? rgb('#ddd') : rgb('#1a5a3c')); } }
@@ -82,7 +64,7 @@ export function buildFurniture(scene, route, fur, M, lanterns = []) {
   const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 4.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); scene.add(halo); const small = new THREE.Points(gl, halo.material.clone()); small.material.size = 2; scene.add(small); // lanterne sotto i portici
   // chiazze di luce a terra sotto i lampioni
   const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halo.material.map, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 }), lampPos.length / 3), d = new THREE.Object3D();
-  for (let i = 0; i < pool.count; i++) { d.position.set(lampPos[i * 3], lampPos[i * 3 + 1] - 5.55, lampPos[i * 3 + 2]); d.updateMatrix(); pool.setMatrixAt(i, d.matrix); } pool.frustumCulled = false; pool.visible = false; scene.add(pool);
+  for (let i = 0; i < pool.count; i++) { d.position.set(lampPos[i * 3], lampLow[i] + .05, lampPos[i * 3 + 2]); d.updateMatrix(); pool.setMatrixAt(i, d.matrix); } pool.frustumCulled = false; pool.visible = false; scene.add(pool);
   for (const o of [halo, pool, small]) o.material.userData.own = true; return { halo, pool, small };
 }
 class Path2 { constructor(p) { this.p = p; this.c = [0]; for (let i = 1; i < p.length; i++) this.c.push(this.c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); this.L = this.c[p.length - 1]; } at(s) { let i = 0; while (i < this.c.length - 2 && this.c[i + 1] < s) i++; const a = this.p[i], b = this.p[i + 1], L = this.c[i + 1] - this.c[i] || 1, t = (s - this.c[i]) / L; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / L, (b[1] - a[1]) / L]; } }
