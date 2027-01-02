@@ -48,7 +48,7 @@ small{display:block;margin-top:12px;font-size:13px;opacity:.85}
 /* parola chiave dell'umarell */
 #parola{position:fixed;z-index:6;left:50%;top:26%;transform:translateX(-50%);width:min(300px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border-radius:14px;background:var(--cream);color:#3a120c;text-align:center;box-shadow:0 0 0 100vmax rgba(20,8,24,.6)}#parola[hidden]{display:none}
 #parola label{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif;margin-bottom:10px}#parola input{width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #8e1a2a;border-radius:10px;background:#fff;color:#3a120c;font:500 18px Barlow,sans-serif;text-align:center}
-#parola p{min-height:20px;margin:6px 0;font-size:15px}#parola div{display:flex;gap:10px}#parola div button{flex:1}@media(max-height:460px){#parola{top:8px}}
+#parola p{min-height:20px;margin:6px 0;font-size:15px}#parola div{display:flex;gap:10px}#parola div button{flex:1}#lascia{color:var(--cream)}@media(max-height:460px){#parola{top:8px}}
 /* fumetto degli umarell: bolognese grande, traduzione sotto */
 #dice{position:fixed;left:0;top:0;width:max-content;max-width:min(300px,calc(100vw - 20px));padding:9px 14px 10px;border-radius:12px;background:var(--cream);color:#3a120c;text-align:center;font-size:15px;line-height:1.25;text-wrap:balance}
 #dice b{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif;margin-bottom:3px}
