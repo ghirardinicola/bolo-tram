@@ -16,6 +16,7 @@ import { TramBody, Cab, Motion, LENGTH, NOTCH_MIN, NOTCH_MAX } from './tram.js';
 import { Sound } from './audio.js';
 import { Umarell } from './umarell.js';
 import { Guide, tour, wikiOf } from './guida.js';
+import { Roofs } from './tetti.js';
 import { legTime, stopPoints, total, best } from './punti.js';
 
 const $ = id => document.getElementById(id), low = matchMedia('(pointer:coarse)').matches || innerWidth < 800;
@@ -220,7 +221,9 @@ const pane = { x: 0, w: innerWidth }; let lift = 0, seat = 'sx', deskH = 212; //
 const V = (e, y, n) => new THREE.Vector3(e, y, -n);
 const TITLE = { p: V(15, 1.75, 24), t: V(6, 9, -40) }, FLY = [[0, V(8, 3, 98), V(5, 5, 0)], [4.5, V(6.5, 3.6, 46), V(5, 6.4, -4)], [9, V(-3, 2.6, 12), V(7, 7.4, -12)], [16, V(-9, 3.4, -24), V(34, 17, -112)], [24, V(18, 9, -50), V(46, 22, -112)], [34, V(64, 7, -62), V(-4, 14, -38)], [44, V(30, 3, -44), V(4, 8, -4)], [54, V(17, 1.9, 20), V(5, 8, -12)]];
 function camPath(t) { t = Math.min(t, 53.9); let i = 0; while (FLY[i + 1][0] < t) i++; const a = FLY[i], b = FLY[i + 1], k = (t - a[0]) / (b[0] - a[0]), f = k * k * (3 - 2 * k); camera.position.lerpVectors(a[1], b[1], f); camera.lookAt(new THREE.Vector3().lerpVectors(a[2], b[2], f)); }
+const out = { view: '', s: 0, h: 0, R: 30, at: null }; let camDt = 0;
 function placeCamera(t) {
+  out.at = null; camera.near = .12;
   const P = camera.aspect < 1; camera.fov = P ? 74 : 60; camera.clearViewOffset();
   const seated = view === 'posto' || view === 'finestrino'; world.tram.inside(mode === 'game' && seated); if (mode === 'title') { const a = Math.sin(t * .00012) * 3; camera.position.copy(TITLE.p).add(new THREE.Vector3(a, 0, 0)); camera.lookAt(TITLE.t); camera.updateProjectionMatrix(); return; }
   if (mode === 'umarell') { uma().camera(camera, look); return; }
@@ -231,12 +234,19 @@ function placeCamera(t) {
     camera.rotation.set(look.y + (u ? u.y : .07), g.rotation.y - Math.PI / 2 + look.x + (u ? u.x : AHEAD()), 0, 'YXZ'); world.cab.g.visible = false; camera.updateProjectionMatrix(); return;
   }
   if (cab) { const g = world.cab.g; world.cab.fit(camera, pane.w, innerHeight); camera.position.set(-1.05, 2.16, 0).applyEuler(g.rotation).add(g.position); camera.position.y += Math.sin(s * 1.9) * .004 * Math.min(1, G.m.v / 8); camera.rotation.set(look.y - .035 + g.rotation.z, g.rotation.y - Math.PI / 2 + look.x, 0, 'YXZ'); }
-  else { const hi = view !== 'inseguimento', back = hi ? 62 : 47, c = r.at(s - 16), b = r.at(s - back), h = Math.atan2(c.n - b.n, c.e - b.e) + look.x, R = hi ? 48 : 30, y = (hi ? 38 : 6.5) * (1 + look.y * -1.2); camera.position.set(c.e - Math.cos(h) * R, Math.max(1.5, y) + hump(s - 16), -(c.n - Math.sin(h) * R)); camera.lookAt(c.e, hump(s - 16) + (hi ? 2 : 3.6), -c.n); }
+  else { // da fuori e dall'alto si gira attorno al tram, senza mai entrare nei palazzi
+    const hi = view !== 'inseguimento', c = r.at(s - 16), b = r.at(s - (hi ? 62 : 47)), y0 = hump(s - 16) + (hi ? 2 : 3.6), dritto = Math.atan2(c.n - b.n, c.e - b.e), y1 = Math.max(1.5, 6.5 * (1 - look.y * 1.2)) + hump(s - 16); out.at = [c.e, c.n];
+    if (!hi) look.x = world.roofs.turn(c.e, c.n, y1, dritto, look.x); const to = dritto + look.x;
+    if (out.view !== view || Math.abs(s - out.s) > 30) { out.h = to; out.R = 30; world.roofs.tilt = null; } Object.assign(out, { view, s }); out.h += Math.atan2(Math.sin(to - out.h), Math.cos(to - out.h)) * (1 - Math.exp(-camDt * 9)); const h = out.h, end = h + 3 * Math.atan2(Math.sin(to - h), Math.cos(to - h)); // end: dove si sarà fra poco, per muoversi in anticipo
+    let d, y; if (hi) { const p = world.roofs.above(c.e, c.n, y0, h, end, 60, Math.max(.24, .64 - look.y * .75), camDt); d = 60 * Math.cos(p); y = y0 + 60 * Math.sin(p); camera.near = 1; }
+    else { y = y1; const k = world.roofs.arm(c.e, c.n, y, h, end, 30); out.R += (k - out.R) * (1 - Math.exp(-camDt * (k < out.R ? 12 : 2.5))); d = out.R = Math.min(out.R, world.roofs.arm(c.e, c.n, y, h, h, 30)); camera.near = .3; }
+    camera.position.set(c.e - Math.cos(h) * d, y, -(c.n - Math.sin(h) * d)); camera.lookAt(c.e, y0, -c.n);
+  }
   camera.updateProjectionMatrix();
 }
 let cullN = 0;
 function cull() { if (cullN++ % 15) return; for (const m of signMeshes) m.visible = !world.rich.hides(m) && m.position.distanceToSquared(camera.position) < 19600; }
-function shadows() { cull(); const p = camera.position, d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const c = p.clone().addScaledVector(d, 62); c.y = 0; const step = 190 / sunL.shadow.mapSize.x * 8; c.x = Math.round(c.x / step) * step; c.z = Math.round(c.z / step) * step; sunL.target.position.copy(c); sunL.position.copy(c).addScaledVector(world.sun, 260); sunL.target.updateMatrixWorld(); lampL.position.copy(p).addScaledVector(d, 12); lampL.position.y += 4; renderer.shadowMap.needsUpdate = true; }
+function shadows() { cull(); const p = camera.position, d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const c = out.at ? new THREE.Vector3(out.at[0], 0, -out.at[1]) /* girando attorno al tram le ombre restano ferme */ : p.clone().addScaledVector(d, 62); c.y = 0; const step = 190 / sunL.shadow.mapSize.x * 8; c.x = Math.round(c.x / step) * step; c.z = Math.round(c.z / step) * step; sunL.target.position.copy(c); sunL.position.copy(c).addScaledVector(world.sun, 260); sunL.target.updateMatrixWorld(); lampL.position.copy(p).addScaledVector(d, 12); lampL.position.y += 4; renderer.shadowMap.needsUpdate = true; }
 
 // ------------------------------------------------------------ l'umarell
 // Costruito la prima volta che lo si sceglie. I due tram della scena passano a turno, uno per binario; non c'è niente da guidare.
@@ -289,7 +299,7 @@ function step(dt, t, raw = dt) {
   // il tram che arriva in senso opposto riparte sempre davanti a noi, sul binario che non usiamo
   if (mode !== 'umarell') { const own = world.route.at(G ? rs : 2900), rail = fore ? world.back : world.route, at = fore ? rail.locate(own.e, own.n).s : rs; otherS = (otherS ?? at - 300) + dt * 7.5; if (otherS > Math.min(at + 160, rail.length - 40) || otherS < at - 1200) otherS = Math.max(60, at - 850); world.other.place(rail, otherS, 1, x => { const p = rail.at(x); return groundAt(world.route, p.e, p.n); }); }
   if (G) { world.tram.place(world.path, s); world.cab.place(world.path, s); world.tram.doors(G.open || G.done ? world.stops[G.i]?.side || -1 : 0); sound.update(mode === 'game' ? G.m.v : 0, G.m.a, world.path.curvature(s) * 18); if (mode === 'game') { hud(raw); if (G.guide && !paused) guideStep(dt); } }
-  layout(); placeCamera(t); world.sky.follow(camera.position); if (!low || fn++ % 2 === 0) shadows(); if (mode === 'umarell') bubble(); world.rich.frame(camera, [world.cab.g, world.rain.mesh]); renderer.setViewport(pane.x, 0, pane.w, innerHeight); renderer.render(scene, camera); sideView();
+  layout(); camDt = raw; placeCamera(t); if (!out.at) out.view = ''; world.sky.follow(camera.position); if (!low || fn++ % 2 === 0) shadows(); if (mode === 'umarell') bubble(); world.rich.frame(camera, [world.cab.g, world.rain.mesh]); renderer.setViewport(pane.x, 0, pane.w, innerHeight); renderer.render(scene, camera); sideView();
   // se il dispositivo fatica si abbassa la risoluzione, poi si tolgono le ombre
   acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (world.rich.on && world.rich.fx) world.rich.fx = false; else if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
 }
@@ -345,15 +355,15 @@ async function boot() {
   await prog(54); const M = makeMaterials(); await prog(62);
   const SAY = { 'Matteotti · Stazione AV': 'Matteotti, stazione alta velocità', 'Indipendenza · 8 Agosto': 'Indipendenza, otto agosto', 'Piazza Maggiore · San Pietro': 'Piazza Maggiore, San Pietro' };
   const real = data.linea.stops.map(s => ({ ...s, say: SAY[s.name] || s.name.replace(' · ', ', ') })), inner = real.filter(s => s.s > 0 && s.s < data.route.end), piazza = { name: 'Piazza del Nettuno', say: 'Piazza del Nettuno, capolinea', s: data.route.end - HALF, end: true }; scene.add(core);
-  world = { route, back, core, real, piazza, stops: real, mouth: { name: 'Via dell’Indipendenza', say: 'Via dell’Indipendenza', s: 1962 - HALF }, end: data.route.end, lim: limits(route), dir: 1, path: route }; world.limB = limits(back, s => onRoute(s, back)); world.sky = buildSky(scene);
+  world = { route, back, core, real, piazza, stops: real, mouth: { name: 'Via dell’Indipendenza', say: 'Via dell’Indipendenza', s: 1962 - HALF }, end: data.route.end, lim: limits(route), dir: 1, path: route }; world.limB = limits(back, s => onRoute(s, back)); world.sky = buildSky(scene); world.roofs = new Roofs();
   const gr = buildGround(scene, data, route, back); scene.add(gr.side.mesh(M.brick)); await prog(70);
-  const city = buildCity(core, data, route, M); await prog(82); city.flush(); await prog(86); buildLandmarks(core, route, data.route.landmarks, M); await prog(90);
+  const city = buildCity(core, data, route, M); await prog(82); city.flush(); await prog(86); world.roofs.add(data.buildings); world.roofs.landmarks(data.route.landmarks); buildLandmarks(core, route, data.route.landmarks, M); await prog(90);
   // ritorno: stesse fermate sull'altro binario, le banchine stanno in stops.js; quella di 8 Agosto è già in mezzo ai due binari
   const named = n => real.find(s => s.name === n), home = (st, side, more) => ({ ...st, s: onBack(st.s), side, end: false, ...more }), bassi = named('Ugo Bassi'), duomo = { ...named('Piazza Maggiore · San Pietro'), s: 2681.5 }; // da OpenStreetMap: la banchina del ritorno è sfalsata di una sessantina di metri
   world.returns = [home(bassi, -1), home(duomo, -1), home(named('Indipendenza · 8 Agosto'), 1), home(world.mouth, -1, { end: true })];
   world.poiB = [...POI.filter(p => p[0] > 1940 && p[0] < UGO && ![2020, 2110, 2815].includes(p[0])).map(p => [Math.min(p[0] + 110, 3270), p[1], p[2]]), [3010, 'Piazza del Nettuno', 'A sinistra. Il Nettuno del Giambologna, Palazzo d’Accursio e San Petronio.']].map(([s, ...p]) => [onBack(s), ...p]).sort((a, b) => a[0] - b[0]);
   buildStops(scene, route, real, M, back); buildPlanters(core, route, back, M); buildCatenary(scene, route, back, real, route.start, inner[4].s - 22, M); buildCatenary(scene, route, back, real, 4440, route.length, M); buildOver(scene, data.linea.over, M); buildTrees(core, route, data.furniture.trees, low); world.fur = buildFurniture(core, route, data.furniture, M, lanterns, city.fronts); world.life = buildLife(core, data, route, back, city.fronts, M); await prog(95);
-  world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, [...inner, ...facing(route, back)], low); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0 }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
+  world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, [...inner, ...facing(route, back)], low); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0, roofs: world.roofs }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
   // dettagli della strada: accesi da soli sul computer, sul telefono solo se richiesti
   world.rich = new Rich({ root: scene, scene: core, renderer, route, back, M, ground: gr.mats, fronts: [...city.fronts, ...city.sides], shops: data.furniture.shops, life: world.life, sun: sunL, low, old: new Set(signMeshes.filter(m => { const s = route.locate(m.position.x, -m.position.z).s; return s > FROM && s < TO; })) });
   const wish = saved() ?? (matchMedia('(pointer:coarse)').matches ? 'no' : 'si'); if (wish === 'si') await world.rich.set(true).catch(e => console.warn('dettagli', e)); richLabel();
