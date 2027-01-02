@@ -26,11 +26,22 @@ function sprite(name) {
   const o = mk(), q = o.getContext('2d'); q.drawImage(a, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = INK; q.fillRect(0, 0, 30, 52);
   const r = mk(), z = r.getContext('2d'); for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) z.drawImage(o, x, y); z.drawImage(a, 0, 0); return made[name] = r;
 }
+// il tram di lato, con il muso a sinistra: bronzo, fascia oro, porte rosso scuro e maschera nera; lungo L e alto h
+const trams = {}; function tram(L, h) {
+  if (trams[L + '/' + h]) return trams[L + '/' + h]; const c = Object.assign(document.createElement('canvas'), { width: L, height: h }), g = c.getContext('2d'), R = (x, y, w, k, col) => { g.fillStyle = col; g.fillRect(x, y, w, k); };
+  const top = 5, low = h - 7, w0 = top + 9, w1 = Math.round(h * .56), nose = y => Math.round(Math.max(0, (low - 12 - y) / (low - 12 - top)) ** 1.3 * 17); // il muso si inclina verso l'alto
+  R(40, 1, L, 4, '#5d6468'); for (let x = 52; x < L; x += 46) R(x, 0, 24, 5, '#7b8286'); R(8, low, L, 4, '#17131c'); for (let x = 26; x < L; x += 62) for (const k of [0, 13]) { R(x + k, low, 9, 6, '#2c2a33'); R(x + k + 3, low + 2, 3, 2, '#8a8d92'); }
+  for (let y = top; y < low; y++) { const x = nose(y), d = y > low - 9; R(x, y, L - x, 1, d ? '#c89a58' : y === top ? '#c08a5c' : '#9a6540'); if (y < low - 9) R(x, y, 21, 1, '#121018'); R(x, y, 1, 1, INK); } R(0, low - 10, L, 1, '#6e4428');
+  for (let y = w0; y < w1 + 3; y++) R(nose(y) + 2, y, 14, 1, y < w0 + 7 && y > w0 + 2 ? '#35506a' : '#223448'); for (let y = top + 2; y < top + 6; y++) for (let x = 0; x < 11; x += 2) R(nose(y) + 4 + x, y, 1, 1, (x + y) % 3 ? '#ffb02e' : '#7a4c10'); // parabrezza e display
+  R(2, low - 17, 7, 3, '#fff7d8'); R(3, low - 13, 7, 1, '#e0453a'); R(1, low - 11, 8, 1, '#e0453a');
+  R(24, w0 - 2, L, w1 - w0 + 4, '#1b1a22'); for (let x = 26, i = 0; x < L; i++) { const door = i % 3 === 1, w = door ? 19 : 22; if (door) { R(x - 1, w0 - 3, w + 2, low - w0 + 2, '#6b1a24'); for (const k of [1, 10]) { R(x + k, w0, 8, low - w0 - 6, '#ffdf94'); R(x + k, w0, 8, 3, '#fff0c4'); } } else { R(x, w0, w, w1 - w0, '#f4c877'); R(x, w0, w, 3, '#ffe9b4'); R(x + 3, w1 - 5, 5, 5, '#b98050'); R(x + 13, w1 - 5, 5, 5, '#b98050'); } x += w + 3; if (i % 3 === 2) { R(x - 1, top, 5, low - top, '#2a2630'); R(x + 1, top, 1, low - top, '#4a4654'); x += 6; } } // finestrini accesi, porte e soffietti
+  return trams[L + '/' + h] = c;
+}
 const HEART = [[1, 0], [2, 0], [4, 0], [5, 0], ...[1, 2].flatMap(y => [0, 1, 2, 3, 4, 5, 6].map(x => [x, y])), ...[1, 2, 3, 4, 5].map(x => [x, 3]), [2, 4], [3, 4], [4, 4], [3, 5]], LETTERS = ['#ff6fa8', '#ffd34d', '#5fd0c8', '#ff9a3c', '#ffffff'];
 
 export class Sipario {
   constructor(canvas) {
-    this.c = canvas; this.g = canvas.getContext('2d'); this.open = 0; this.stage = true; this.ready = false; this.load = 0; this.hover = -1; this.t = 0; this.last = 0; this.size();
+    this.c = canvas; this.g = canvas.getContext('2d'); this.open = 0; this.stage = true; this.ready = false; this.load = 0; this.hover = -1; this.t = 0; this.last = 0; this.came = 0; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; this.size();
     addEventListener('resize', () => this.size()); document.fonts?.load(`8px ${FONT}`).catch(() => { }); this.run();
   }
   size() {
@@ -42,7 +53,7 @@ export class Sipario {
   at(i) { return Math.round(this.W / 2 + (i - 1) * this.step); }
   buttons(list) { this.hot = list; list.forEach((b, i) => { const on = () => { this.hover = i; }, off = () => { this.hover = -1; }; b.addEventListener('pointerenter', on); b.addEventListener('focus', on); b.addEventListener('pointerleave', off); b.addEventListener('blur', off); }); this.size(); }
   // il disegno gira solo finché c'è qualcosa da vedere
-  run() { if (this.going) return; this.going = true; this.last = performance.now(); const f = n => { const dt = Math.min(.1, (n - this.last) / 1000); this.last = n; this.t += dt; this.move?.(dt); this.draw(); if (this.stage || this.move) requestAnimationFrame(f); else { this.going = false; this.c.hidden = true; } }; this.c.hidden = false; requestAnimationFrame(f); }
+  run() { if (this.going) return; this.going = true; this.last = performance.now(); const f = n => { const dt = Math.min(.1, (n - this.last) / 1000); this.last = n; this.t += dt; this.move?.(dt); this.came = this.stage && this.open > .25 ? this.came + dt : this.calm ? 9 : 0; this.draw(); if (this.stage || this.move) requestAnimationFrame(f); else { this.going = false; this.c.hidden = true; } }; this.c.hidden = false; requestAnimationFrame(f); }
   slide(to, time) { return new Promise(done => { const from = this.open; let u = 0; this.move = dt => { u = Math.min(1, u + dt / time); this.open = from + (to - from) * u; if (u === 1) { this.move = null; done(); } }; this.run(); }); }
   async swap(change, stage = false) { await this.slide(0, .5); await change(); this.stage = stage; if (stage) this.c.hidden = false; await this.slide(stage ? 1 : 1.25, stage ? 1.1 : .8); }
   text(s, x, y, size, color, shadow = INK) { const g = this.g; g.font = `${size}px ${FONT}`; g.textBaseline = 'top'; const w = g.measureText(s).width, X = Math.round(x - w / 2); g.fillStyle = shadow; g.fillText(s, X + 1, y + 1); g.fillStyle = color; g.fillText(s, X, y); return w; }
@@ -63,6 +74,8 @@ export class Sipario {
     if (this.tall) { y = Math.max(52, Math.round(floor * .24)); this.big('BOLO', W / 2, y + up, 32, 0); this.big('TRAM', W / 2, y + up + 40, 32, 4); for (const s of [-1, 1]) this.heart(W / 2 + s * 78 - 7 + s * beat, y + up + 30, 2); y += 92; }
     else { y = 46; const w = this.big('BOLOTRAM', W / 2, y + up, 32, 0); for (const s of [-1, 1]) this.heart(W / 2 + s * (w / 2 + 20) - 10 + s * beat, y + up + 7, 3); y += 42; }
     if (Math.floor(t * 2) % 2 !== 1 || this.hover >= 0) this.text(T('SCEGLI CHI SEI'), W / 2, y, 8, '#fff');
+    // il tram arriva da destra appena si apre il sipario e si ferma dietro ai personaggi
+    const h = Math.min(84, floor - y - 15), L = W - this.side * 2 + 30, u = Math.min(1, this.came / 2.6), x0 = this.side + (this.tall ? 7 : 20) + Math.round((1 - u) ** 3 * (W + 20)); g.fillStyle = '#8d8f96'; g.fillRect(this.side, floor - 1, W - this.side * 2, 1); g.drawImage(tram(L, h), x0, floor - h);
     ['autista', 'passeggero', 'umarell'].forEach((n, i) => { const x = this.at(i), s = sprite(n), on = this.hover === i, jump = on ? Math.round(Math.abs(Math.sin(t * 7)) * 4) : Math.round(Math.sin(t * 3 + i) * .6), h = 52 * 1.25;
       g.fillStyle = 'rgba(40,20,10,.35)'; g.fillRect(x - 13, floor + 2, 26, 3); g.drawImage(s, x - 19, floor + 4 - h - jump, 37.5, h);
       this.text(T(n.toUpperCase()), x, floor + 11, 6, on ? '#ffd34d' : '#fff'); if (i === 1) this.text(T('IN SVILUPPO'), x, floor + 21, 5, '#ffd34d'); });
