@@ -34,7 +34,7 @@ L'ora e il meteo sono sempre quelli veri di Bologna in quel momento (meteo da [O
 La vista "cabina e lato" ha uno spazio suo: una colonna in orizzontale, una fascia sopra i comandi in verticale.
 Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
 
-**Da passeggero** si sceglie il posto (finestrino a sinistra, a destra o in piedi davanti) e il tram va da solo, con qualche
+**Da passeggero** si sceglie il finestrino, a sinistra o a destra, o una vista esterna, da fuori o dall’alto, e il tram va da solo, con qualche
 racconto in più sui palazzi.
 
 **Dettagli della strada** (insegne, vetrine, dehors, selciato in rilievo) sono accesi da soli sul computer e spenti sul telefono;

@@ -128,7 +128,16 @@ let SEAT; function room(len, head, id) {
 
 // Posto di guida: solo il punto da cui si guarda. Banco e montanti non ci sono apposta: coprivano la strada.
 export class Cab {
-  constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); }
+  // montanti e traverse sottili attorno al parabrezza: y è misurata dagli occhi del conducente (2,16 m)
+  constructor(scene) {
+    this.g = new THREE.Group(); scene.add(this.g); this.f = new THREE.Group(); this.f.position.y = 2.16; this.g.add(this.f);
+    const m = new THREE.MeshLambertMaterial({ color: '#4a5256', emissive: '#14181a' }), box = new THREE.BoxGeometry(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+    const bar = (a, b, w, d) => { const o = new THREE.Mesh(box, m), p = new THREE.Vector3(...a), v = new THREE.Vector3(...b).sub(p), L = v.length(), x = v.clone().divideScalar(L), z = new THREE.Vector3().crossVectors(x, Math.abs(x.y) > .8 ? new THREE.Vector3(0, 0, 1) : up).normalize(); o.matrixAutoUpdate = false; o.matrix.makeBasis(x.clone().multiplyScalar(L), new THREE.Vector3().crossVectors(z, x).multiplyScalar(d), z.multiplyScalar(w)).setPosition(p.addScaledVector(v, .5)); this.f.add(o); };
+    bar([.35, .8, -1], [.35, .8, 1], .07, .07); bar([.62, -.72, -1.05], [.62, -.72, 1.05], .07, .06);
+    for (const k of [-1, 1]) { bar([.625, -.75, k * 1.02], [.34, .83, k * .96], .08, .07); bar([-1.9, -.75, k * 1.05], [-1.9, .83, k * .98], .07, .09); bar([.64, -.72, k * 1.03], [-3, -.72, k * 1.06], .06, .06); bar([.37, .8, k * .97], [-3, .8, k * .98], .07, .07); }
+  }
+  // su uno schermo stretto il telaio si stringe, così i montanti restano ai bordi della vista
+  fit(camera, w, h) { const t = Math.tan(camera.fov * Math.PI / 360); this.f.scale.set(1, Math.min(1.25, t * 1.44), Math.min(1, t * w / h * 1.4)); }
   place(path, front) { const p = path.at(front - .9), q = path.at(front - 6), L = Math.hypot(p.e - q.e, p.n - q.n), yp = hump(front - .9), yq = hump(front - 6); this.g.position.set(p.e, yp, -p.n); this.g.rotation.set(0, Math.atan2(p.n - q.n, p.e - q.e), Math.atan2(yp - yq, L), 'YXZ'); }
 }
 

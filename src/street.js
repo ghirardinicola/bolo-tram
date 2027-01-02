@@ -130,7 +130,7 @@ export function buildSky(scene) {
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(y,.55));float s=max(dot(v,sun),0.);c+=sunC*(pow(s,700.)*6.+pow(s,24.)*.28+pow(s,4.)*.12);
     if(v.y>.02){vec2 p=v.xz/(v.y+.12)*1.6;float q=n(p)*.5+n(p*2.1)*.27+n(p*4.3)*.15+n(p*9.)*.08;float k=smoothstep(.52,.78,q)*cloud*smoothstep(.02,.2,v.y);c=mix(c,mix(hor,vec3(1.),.55)*(1.-.85*night)+sunC*.15*s,k);}
-    c+=(1.-over)*night*step(.9975,h(floor(v.xz/(v.y+.3)*220.)))*.6*step(.1,v.y);gl_FragColor=vec4(c,1.);
+    c+=step(over,.12)*night*step(.9975,h(floor(v.xz/(v.y+.3)*220.)))*.6*step(.1,v.y);gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` });

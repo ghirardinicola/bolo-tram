@@ -142,12 +142,12 @@ export function buildLandmarks(scene, route, lm, M) {
 
   // ---- rampa balaustrata del Pincio lungo via dell'Indipendenza, con i lampioni a tre globi
   {
-    const a = [201, 1007], b = [173.2, 868.5], f = new Face(a, b), L = f.L, top = u => Math.max(.15, 5.5 * Math.min(1, (L - u) / 92)), D = 5.2, st = rgb('#c9b99c'), n = 46, w = L / n, iron = rgb('#3b4540'), Q = (u, y, d) => f.p(u, y, d);
+    const a = [201, 1007], b = [173.2, 868.5], f = new Face(a, b), L = f.L, top = u => Math.max(.15, 5.5 * Math.min(1, (L - u) / 92)), D = 5.2, st = rgb('#c9b99c'), n = 46, w = L / n, iron = rgb('#7f8a86'), Q = (u, y, d) => f.p(u, y, d);
     for (let k = 0; k < n; k++) { const u = k * w, v = u + w, h = top(u), g = top(v); P.quad(Q(u, 0, 0), Q(v, 0, 0), Q(v, g, 0), Q(u, h, 0), u / 4, 0, v / 4, h / 4, st); P.quad(Q(v, 0, -D), Q(u, 0, -D), Q(u, h, -D), Q(v, g, -D), 0, 0, w / 4, h / 4, st); P.quad(Q(u, h, 0), Q(v, g, 0), Q(v, g, -D), Q(u, h, -D), 0, 0, w / 4, D / 4, GREY);
       if (h > 2.2) { f.arch(P, u + w / 2, .3, w * .6, h - 1.1, .05, rgb('#7d7060')); }
       for (const d of [.05, -D]) { P.quad(Q(u, h + .85, d + .18), Q(v, g + .85, d + .18), Q(v, g + 1.02, d + .18), Q(u, h + 1.02, d + .18), 0, 0, 1, .1, MARBLE); P.quad(Q(v, g + .85, d - .18), Q(u, h + .85, d - .18), Q(u, h + 1.02, d - .18), Q(v, g + 1.02, d - .18), 0, 0, 1, .1, MARBLE); P.quad(Q(u, h + 1.02, d + .18), Q(v, g + 1.02, d + .18), Q(v, g + 1.02, d - .18), Q(u, h + 1.02, d - .18), 0, 0, 1, .1, MARBLE);
         for (let i = 0; i < 6; i++) { const q = Q(u + (i + .5) * w / 6, 0, d); P.cyl(q[0], h + (g - h) * (i + .5) / 6, -q[2], .11, .11, .88, 5, MARBLE, .25, false); } if (k % 4 === 0) f.box(P, u, h - .2, d, .7, 1.45, .6, MARBLE); }
-      if (k % 8 === 4) { const q = Q(u, 0, .05), y = h + 1.2; P.lathe(q[0], y, -q[2], [[.28, 0], [.3, .3], [.1, .6], [.08, 2.5]], 8, iron); for (const [o, z] of [[-.55, 2.1], [.55, 2.1], [0, 2.6]]) { const r = Q(u + o, 0, .05); P.lathe(r[0], y + z, -r[2], [[.08, 0], [.27, .18], [.27, .4], [.06, .6]], 8, rgb('#f6ecd0')); if (o) f.box(P, u + o / 2, y + 2, .05, .55, .07, .07, iron); } } }
+      if (k % 8 === 4) { const q = Q(u, 0, .05), y = h + 1.2; P.lathe(q[0], y, -q[2], [[.28, 0], [.3, .3], [.13, .6], [.11, 2.7]], 8, iron); for (const [o, z] of [[-.55, 2.1], [.55, 2.1], [0, 2.6]]) { const r = Q(u + o, 0, .05); P.lathe(r[0], y + z, -r[2], [[.08, 0], [.27, .18], [.27, .4], [.06, .6]], 8, rgb('#e6c88c')); if (o) f.box(P, u + o / 2, y + 2, .05, .55, .16, .1, iron); } } }
     P.quad(Q(0, 0, -D), Q(0, 0, 0), Q(0, 5.5, 0), Q(0, 5.5, -D), 0, 0, 1, 1, st);
   }
 
