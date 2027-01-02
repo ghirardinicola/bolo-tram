@@ -1,8 +1,9 @@
 # BoloTram
 
 Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida dalla cabina lungo
-via dell'Indipendenza, fin dove si aprono il Nettuno e Piazza Maggiore. Si può anche scegliere la corsa lunga da
-via Stalingrado: 2,7 km e 7 fermate.
+via dell'Indipendenza, fin dove si aprono il Nettuno e Piazza Maggiore. Si può anche percorrere la Linea Rossa dal capolinea
+Fiera Michelino a Emilio Lepido: 12 km e 24 fermate, circa mezz'ora. Si parte da Fiera Michelino, via Stalingrado, via
+dell'Indipendenza o Porta San Felice.
 
 ## Provarlo
 
@@ -25,8 +26,8 @@ python3 -m http.server 8000
 | Guardarsi intorno | trascinare | trascinare |
 
 All'apertura l'ora e il meteo sono quelli veri di Bologna in quel momento (meteo da [Open-Meteo](https://open-meteo.com/));
-si possono anche scegliere a mano. Un riquadro mostra il lato del tram: in orizzontale sempre, in verticale alle fermate,
-con porte e banchina. Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
+si possono anche scegliere a mano. La vista laterale ha uno spazio suo: una colonna in orizzontale, una fascia sopra il banco
+alle fermate in verticale. Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
 
 **Da passeggero** si sceglie il posto (finestrino a sinistra, a destra o in piedi davanti) e il tram va da solo, con qualche
 racconto in più sui palazzi.
@@ -52,14 +53,23 @@ Ricostruiti da descrizioni scritte, non da foto: Grand Hotel Majestic, Palazzo M
 Il tram riprende dalle foto della stampa forme e colori di quello vero (bronzo, porte rosso scuro, musetto nero); nessuna
 foto è inclusa nel gioco. L'interno è immaginato: non ho trovato foto utilizzabili come riferimento.
 
-Stimati: le altezze dove mancano nei dati, e colori e disegno delle facciate, che sono generati per stile ed epoca.
+Le velocità massime sono quelle del [progetto di fattibilità](https://www.trambologna.it/wp-content/uploads/documenti-ufficiali/linea-rossa/00_elaborati-generali/B381-SF-ESE-RD001B.pdf):
+20 km/h in centro, 30 a San Felice e nel centro di Borgo Panigale, 50 altrove, meno nelle curve (queste calcolate dal raggio).
+Fuori dal centro i confini fra le zone sono riportati per distanza dal capolinea e possono sbagliare di qualche centinaio di metri. Sono valori di progetto, non limiti di esercizio.
+
+Dai binari mappati mancano il ramo per il CAAB e la tratta di Corticella: qui non ci sono. Il tram non ha fili sopra di sé fra
+Porta San Felice e via Matteotti, come quello vero. Porta San Felice, il canale scoperto in via Riva di Reno e il Reno a
+Pontelungo hanno pianta reale e alzato stimato. Il piccolo dislivello dei cavalcavia e dei sottopassi non è riprodotto.
+
+Stimati: le altezze dove mancano nei dati, e colori e disegno delle facciate, che sono generati in cinque stili alternati lungo la via.
+Tavolini, vasi, tende e bandiere sono inventati; i tavolini stanno davanti a bar e locali che esistono.
 Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
 
 ## Struttura
 
 - `src/main.js` ciclo di gioco, camera, comandi, punteggio
 - `src/tram.js` modello del tram, cabina, dinamica di marcia
-- `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi di via dell'Indipendenza · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, persone, cielo
+- `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi di via dell'Indipendenza · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
 - `facades/` facciate dalle foto · `data/` dati già pronti · `tools/` script Python che li rigenerano
 
@@ -68,6 +78,8 @@ pip install pyarrow shapely numpy
 python3 tools/fetch_overture.py .cache
 python3 tools/build_city.py .cache
 python3 tools/apply_photos.py
+python3 tools/fetch_overture.py .cache-linea linea
+python3 tools/build_line.py .cache-linea
 ```
 
 Per rifare le texture: `python3 tools/build_facades.py cartella_foto` (servono `opencv-python-headless` e `numpy`).

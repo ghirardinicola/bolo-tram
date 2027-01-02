@@ -1,6 +1,7 @@
 // Il tram: cinque casse articolate (34,7 m, come il CAF di Bologna), cabina e dinamica di marcia.
 import * as THREE from 'three';
 import { Buf, rgb } from './geo.js';
+import { Kit } from './people.js';
 import { hump } from './route.js';
 import { uniforms } from './textures.js';
 
@@ -66,7 +67,9 @@ export class TramBody {
     if (v === this.in) return; this.in = v; if (v && !this.rooms) this.rooms = SECT.map(([a, b], i) => { const r = room(b - a, i === 0 || i === 4, i); this.s[i].add(r.g); return r; });
     this.s.forEach((g, i) => { for (const o of g.children) if (o !== this.rooms?.[i].g) { o.userData.was ??= true; o.visible = !v && !g.userData.open.includes(o); } if (this.rooms) this.rooms[i].g.visible = v; }); for (const b of this.bel) b.visible = !v;
   }
-  riders(k) { for (const r of this.rooms || []) r.crowd.forEach((m, j) => { m.visible = j === k % 3; }); }
+  sign(top, name) { // schermi interni
+    if (!this.in || !board.c || board.was === top + name) return; board.was = top + name; const c = board.c.getContext('2d'); c.fillStyle = '#14181a'; c.fillRect(0, 0, 768, 160); c.fillStyle = '#b3261e'; c.fillRect(0, 0, 18, 160); c.textBaseline = 'alphabetic'; c.fillStyle = '#c9cfd1'; c.font = '500 38px "Barlow Condensed",sans-serif'; c.fillText(top, 46, 52); c.fillStyle = '#ffffff'; c.font = '600 74px "Barlow Condensed",sans-serif'; c.fillText(name, 46, 128, 690); board.t.needsUpdate = true;
+  }
   leaves(side) { this.rooms?.forEach((r, i) => r.leaf.forEach((m, k) => { m.visible = side !== (k ? 1 : -1) * (i === 4 ? -1 : 1); })); }
   place(path, front, dir = 1, y = hump) {
     const put = (o, a, b, dy, flip) => { const p = path.at(front - dir * a), q = path.at(front - dir * b), yp = y(front - dir * a), yq = y(front - dir * b), L = Math.hypot(p.e - q.e, p.n - q.n) || 1; o.position.set((p.e + q.e) / 2, (yp + yq) / 2 + dy, -(p.n + q.n) / 2); o.rotation.set(0, Math.atan2(p.n - q.n, p.e - q.e), Math.atan2(yp - yq, L), 'YXZ'); if (flip) { o.rotation.y += Math.PI; o.rotation.z *= -1; } };
@@ -78,36 +81,48 @@ export class TramBody {
 }
 
 // ------------------------------------------------------------ interno
-// Arredo immaginato: pareti rosso scuro come si intravedono nelle foto, sedili 2+2, pali e maniglie.
-const AIR = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, emissive: '#ffe2b8', emissiveIntensity: .3 }), LAMP = new THREE.MeshBasicMaterial({ color: '#e9e6dc' });
+// Arredo immaginato: pareti chiare, pavimento effetto legno, sedili sagomati con bordo oro, porte rosso scuro come fuori.
+const AIR = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, emissive: '#fff0d8', emissiveIntensity: .3 }), LAMP = new THREE.MeshBasicMaterial({ color: '#e9e6dc' });
 AIR.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor;'); };
-const rn = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-function room(len, head, id) {
-  const g = new THREE.Group(), B = new Buf(), h = len / 2, far = head ? h - 2.15 : h + .15, W = 1.13, F = .36, wall = rgb('#d9d4c8'), wine = rgb('#651a22'), pole = rgb('#d9b34a'), floor = rgb('#5b5f62'), ceil = rgb('#ece8de'), seatC = rgb('#3b4247'), pad = rgb('#7d2029');
-  const doors = len > 7 ? (head ? [-1.9, 1] : [-1.9, 1.9]) : [0], a = -h - .15, L = far - a, mid = (far + a) / 2, L1 = [], leaf = [new Buf(), new Buf()];
-  B.box(mid, F - .04, 0, L, .04, 2 * W, 0, floor); const down = (Q, y, z, w, col) => Q.quad([a, y, z - w / 2], [far, y, z - w / 2], [far, y, z + w / 2], [a, y, z + w / 2], 0, 0, .1, .1, col, [0, -1, 0]); down(B, 2.72, 0, 2 * W, ceil); B.box(mid, 2.74, 0, L, .04, 2 * W, 0, ceil); down(B, 2.7, 0, .14, rgb('#b9b4a8'));
-  const lamps = new Buf(); for (const s of [-1, 1]) down(lamps, 2.69, s * .55, .1, rgb('#fff'));
-  for (const s of [-1, 1]) {
-    const z = s * (W + .02), at = doors.slice().sort((p, q) => p - q), cuts = [a, ...at.flatMap(x => [x - .64, x + .64]), far];
-    for (let k = 0; k < cuts.length; k += 2) { const x0 = cuts[k], x1 = cuts[k + 1], w = x1 - x0; if (w < .1) continue; B.box((x0 + x1) / 2, F, z, w, .66, .05, 0, wall); B.box((x0 + x1) / 2, 1.0, z, w, .05, .09, 0, wine); const n = Math.max(1, Math.round(w / 1.9)); for (let j = 0; j <= n; j++) B.box(x0 + w * j / n, 1.0, z, j % n ? .07 : .1, 1.5, .06, 0, j % n ? wall : wine); }
-    B.box(mid, 2.36, z, L, .36, .05, 0, wine); B.box(mid, 2.36, s * (W - .05), L, .03, .12, 0, wall);
-    for (const x of at) { const D = leaf[s > 0 ? 1 : 0]; for (const k of [-.32, .32]) { D.box(x + k, F, z, .6, .3, .04, 0, wine); D.box(x + k, 2.2, z, .6, .16, .04, 0, wine); for (const q of [-.28, .28]) D.box(x + k + q, F + .3, z, .05, 1.56, .04, 0, wine); } for (const k of [-.72, .72]) B.cyl(x + k, F, s * .88, .017, .017, 2.32, 6, pole); }
-  }
-  for (let x = a + .4; x < far; x += 1.5) for (const s of [-1, 1]) { B.cyl(x, 2.3, s * .36, .006, .006, .4, 4, rgb('#333')); B.box(x, 2.18, s * .36, .025, .12, .1, 0, rgb('#333')); }
-  for (const s of [-1, 1]) B.box(mid, 2.52, s * .36, L, .025, .025, 0, pole);
-  // sedili a coppie nelle zone fra le porte, una fila sì e una no rivolta all'indietro
-  const seats = [], zones = []; let p0 = a + .25; for (const x of doors.slice().sort((p, q) => p - q)) { zones.push([p0, x - .85]); p0 = x + .85; } zones.push([p0, far - .1]);
-  for (const [x0, x1] of zones) { const n = Math.floor((x1 - x0) / .78); for (let k = 0; k < n; k++) { const x = x0 + (x1 - x0) * (k + .5) / n, d = n > 1 && k === n - 1 ? -1 : 1; for (const s of [-1, 1]) for (const z of [.87, .43]) { const n0 = s * z; B.box(x, F + .4, n0, .42, .07, .4, 0, seatC); B.box(x, F + .47, n0, .38, .03, .36, 0, pad); B.box(x - d * .2, F + .47, n0, .06, .6, .4, 0, seatC); B.box(x - d * .16, F + .52, n0, .03, .5, .34, 0, pad); B.box(x, F, n0, .1, .4, .1, 0, seatC); seats.push([x, n0, d]); } B.box(x - d * .2, F + 1.07, 0, .03, .03, .0, 0, pole); } }
-  if (head) { B.box(far, F, 0, .06, .8, 2 * W, 0, wine); B.box(far, 2.3, 0, .06, .45, 2 * W, 0, wine); for (const z of [-W + .05, -.4, .4, W - .05]) B.box(far, F + .8, z, .06, 1.2, .07, 0, wine); }
-  const crowd = [0, 1, 2].map(v => { const C = new Buf(); seats.forEach(([x, z, d], i) => { if (id === 2 && Math.abs(z) > .8 && Math.abs(x) < 1.6) return; if (rn(i + v * 50, id + 3) < .42) rider(C, x, z, d, i + v * 31 + id * 7, true); }); doors.forEach((x, i) => { if (rn(i + v * 9, id + 20) < .6) rider(C, x + .45, (rn(i, v) < .5 ? -1 : 1) * .2, rn(v, i) < .5 ? 1 : -1, i + v * 13 + id, false); }); const m = C.mesh(AIR); if (m) { m.visible = v === 0; g.add(m); } return m || new THREE.Object3D(); });
-  g.add(B.mesh(AIR), lamps.mesh(LAMP, { cast: false, receive: false })); const leafM = leaf.map(b => { const m = b.mesh(AIR); g.add(m); return m; }); return { g, crowd, leaf: leafM };
+const PANE = new THREE.MeshStandardMaterial({ color: '#cfe0e4', roughness: .05, metalness: .2, transparent: true, opacity: .09, depthWrite: false, side: THREE.DoubleSide });
+const board = { c: null, t: null, m: null, was: '' };
+function screen() { board.c = Object.assign(document.createElement('canvas'), { width: 768, height: 160 }); board.t = new THREE.CanvasTexture(board.c); board.t.colorSpace = THREE.SRGBColorSpace; board.t.anisotropy = 4; board.m = new THREE.MeshBasicMaterial({ map: board.t, toneMapped: false }); }
+const smooth = (pts, curve = 12) => new THREE.Shape(new THREE.SplineCurve(pts.map(q => new THREE.Vector2(...q))).getPoints(pts.length * curve / 3 | 0));
+function seatKit() { // scocca curva, cuscino e schienale imbottiti; guarda verso +x
+  const K = new Kit(), ex = (pts, w, b = .012) => { const g = new THREE.ExtrudeGeometry(smooth(pts), { depth: w, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 6 }); g.translate(0, 0, -w / 2); return g; };
+  K.add(ex([[.24, .395], [.05, .375], [-.12, .385], [-.2, .46], [-.235, .7], [-.285, 1.06], [-.255, 1.1], [-.2, .76], [-.155, .5], [-.08, .43], [.06, .415], [.24, .43], [.265, .41]], .4), '#4b4f52');
+  K.add(ex([[.225, .44], [.08, .428], [-.07, .44], [-.06, .485], [.1, .482], [.225, .488], [.25, .465]], .35, .018), '#8a3a35'); K.add(ex([[-.145, .53], [-.185, .76], [-.225, 1], [-.195, 1.02], [-.135, .78], [-.095, .55], [-.115, .525]], .34, .018), '#8a3a35');
+  K.add(new THREE.CapsuleGeometry(.014, .3, 4, 8), '#c79a4e', { at: [-.272, 1.115, 0], rot: [Math.PI / 2, 0, 0] }); K.add(new THREE.CylinderGeometry(.028, .04, .38, 10), '#8f9496', { at: [-.02, .19, 0] }); return K.geometry();
 }
-// viaggiatore stilizzato, seduto o in piedi; d = verso in cui guarda
-function rider(B, x, z, d, k, sit) {
-  const coat = rgb(['#31465e', '#8c2f2a', '#d8cdb8', '#3c4a3b', '#b98a3e', '#26262b', '#7a7f86', '#a85f6b'][Math.floor(rn(k, 1) * 8)]), skin = rgb(['#d3a384', '#e0b394', '#8f6246', '#b98562'][Math.floor(rn(k, 2) * 4)]), hair = rgb(['#3a2a20', '#1d1917', '#8a6a45', '#a9a59d'][Math.floor(rn(k, 3) * 4)]), leg = rgb(['#2b2c33', '#3c4657', '#5a4a3a'][Math.floor(rn(k, 4) * 3)]), h = .94 + .1 * rn(k, 5), y = .36 + (sit ? .48 : .84 * h);
-  B.lathe(x, y, z, [[.15, 0], [.17, .12], [.19, .4 * h], [.13, .53 * h], [.06, .57 * h], [.06, .63 * h]], 9, coat); const t = y + .6 * h; B.lathe(x + d * .01, t, z, [[.05, 0], [.1, .05], [.115, .14], [.09, .23], [.01, .27]], 10, skin); B.lathe(x - d * .025, t + .07, z, [[.1, 0], [.125, .1], [.1, .19], [.01, .225]], 10, hair);
-  for (const s of [-1, 1]) { B.box(x + d * .09, y + .14, z + s * .2, .1, .34, .09, 0, coat); if (sit) { B.box(x + d * .22, y, z + s * .09, .44, .14, .14, 0, leg); B.box(x + d * .4, .36, z + s * .09, .12, .5, .12, 0, leg); B.box(x + d * .24, y + .15, z + s * .15, .28, .08, .08, 0, coat); } else B.box(x, .36, z + s * .085, .15, .84 * h, .13, 0, leg); }
-  if (sit && rn(k, 6) < .35) B.box(x + d * .36, y + .24, z, .02, .15, .09, 0, rgb('#15191c')); // telefono
+const rn = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+let SEAT; function room(len, head, id) {
+  const g = new THREE.Group(), B = new Buf(), G = new Buf(), K = new Kit(), h = len / 2, far = head ? h - 2.15 : h + .15, W = 1.13, F = .36, wall = rgb('#dedbd2'), low = rgb('#8e9294'), wine = rgb('#6a1f26'), dark = rgb('#23272a'), steel = '#c3a052', ceil = rgb('#f1eee6'); if (!board.c) screen(); SEAT ??= seatKit();
+  const doors = len > 7 ? (head ? [-1.9, 1] : [-1.9, 1.9]) : [0], a = -h - .15, L = far - a, mid = (far + a) / 2, leaf = [new Buf(), new Buf()], at = doors.slice().sort((p, q) => p - q);
+  const tube = (x, y, z, l, r = .016, rot = [0, 0, 0]) => K.add(new THREE.CylinderGeometry(r, r, l, 10), steel, { at: [x, y, z], rot });
+  for (let z = -W; z < W - .01; z += W / 7) { const k = .86 + .2 * rn(z, 3), c = rgb('#a07c58', k); B.quad([a, F, z + W / 7], [far, F, z + W / 7], [far, F, z], [a, F, z], 0, 0, 1, .1, c, [0, 1, 0]); } for (const s of [-1, 1]) B.box(mid, F, s * (W - .02), L, .1, .03, 0, dark);
+  // parete e cielo in un solo profilo curvo, sopra i finestrini
+  const prof = [[W, 2.28], [W - .01, 2.42], [W - .07, 2.55], [W - .2, 2.65], [W - .42, 2.71], [.34, 2.73], [0, 2.73]]; for (const s of [-1, 1]) for (let k = 0; k < prof.length - 1; k++) { const [z0, y0] = prof[k], [z1, y1] = prof[k + 1], q = [[a, y0, s * z0], [far, y0, s * z0], [far, y1, s * z1], [a, y1, s * z1]]; if (s < 0) q.reverse(); const l = Math.hypot(z1 - z0, y1 - y0); B.quad(...(s > 0 ? [q[1], q[0], q[3], q[2]] : [q[1], q[0], q[3], q[2]]), 0, 0, 1, .1, ceil, [0, -(z0 - z1) / l, -s * (y1 - y0) / l]); }
+  B.box(mid, 2.74, 0, L, .03, 2 * W, 0, ceil);
+  const lamps = new Buf(); for (const s of [-1, 1]) lamps.quad([a + .1, 2.7, s * .74 - .05], [far - .1, 2.7, s * .74 - .05], [far - .1, 2.7, s * .74 + .05], [a + .1, 2.7, s * .74 + .05], 0, 0, 1, 1, rgb('#fff'), [0, -1, 0]);
+  for (const s of [-1, 1]) {
+    const z = s * (W + .02), cuts = [a, ...at.flatMap(x => [x - .68, x + .68]), far];
+    for (let k = 0; k < cuts.length; k += 2) {
+      const x0 = cuts[k], x1 = cuts[k + 1], w = x1 - x0; if (w < .1) continue; const m = (x0 + x1) / 2; B.box(m, F, z, w, .36, .05, 0, low); B.box(m, F + .36, z, w, .3, .05, 0, wall); B.box(m, 1.01, z - s * .02, w, .035, .1, 0, rgb('#c79a4e')); const n = Math.max(1, Math.round(w / 2));
+      for (let j = 0; j <= n; j++) B.box(x0 + w * j / n, 1.0, z, j % n ? .09 : .07, 1.3, .07, 0, j % n ? wall : dark); // montanti sottili
+      for (let j = 0; j < n; j++) { const p0 = x0 + w * j / n + .045, p1 = x0 + w * (j + 1) / n - .045; for (const y of [1.045, 2.27]) B.box((p0 + p1) / 2, y, z, p1 - p0, .025, .06, 0, dark); G.quad([p0, 1.06, z], [p1, 1.06, z], [p1, 2.28, z], [p0, 2.28, z], 0, 0, 1, 1, [1, 1, 1]); } }
+    for (const x of at) {
+      const D = leaf[s > 0 ? 1 : 0]; for (const k of [-.33, .33]) { D.box(x + k, F, z, .64, .22, .045, 0, wine); D.box(x + k, 2.2, z, .64, .12, .045, 0, wine); for (const q of [-.295, .295]) D.box(x + k + q, F + .22, z, .05, 1.64, .045, 0, wine); } B.box(x, 2.3, s * (W - .03), 1.5, .16, .08, 0, wine);
+      for (const k of [-.74, .74]) { tube(x + k, 1.5, s * .84, 2.3, .018); G.quad([x + k, F + .5, s * .84], [x + k, F + .5, s * W], [x + k, 1.95, s * W], [x + k, 1.95, s * .84], 0, 0, 1, 1, [1, 1, 1]); B.box(x + k, F, s * (W + .84) / 2, .03, .5, W - .84, 0, low); } }
+    tube(mid, 2.5, s * .4, L, .014, [0, 0, Math.PI / 2]); for (let x = a + .5; x < far; x += .9) { const c = '#2b2f31'; K.add(new THREE.BoxGeometry(.022, .17, .012), c, { at: [x, 2.41, s * .4] }); K.add(new THREE.TorusGeometry(.052, .011, 6, 14), c, { at: [x, 2.275, s * .4] }); }
+  }
+  // sedili a coppie fra le porte; l'ultima fila guarda indietro e forma un salottino
+  const zones = []; let p0 = a + .3; for (const x of at) { zones.push([p0, x - .82]); p0 = x + .82; } zones.push([p0, far - .12]);
+  for (const [x0, x1] of zones) { const n = Math.floor((x1 - x0) / .8); for (let k = 0; k < n; k++) { const x = x0 + (x1 - x0) * (k + .5) / n, d = n > 1 && k === n - 1 ? -1 : 1; for (const s of [-1, 1]) { for (const z of [.87, .44]) K.addRaw(SEAT, x, F, s * z, d); K.add(new THREE.TorusGeometry(.05, .011, 6, 12, Math.PI), steel, { at: [x - d * .275, F + 1.12, s * .27], rot: [0, 0, 0] }); } } }
+  if (head) { B.box(far, F, 0, .06, .78, 2 * W, 0, wall); B.box(far, 2.3, 0, .06, .45, 2 * W, 0, wall); for (const z of [-W + .04, W - .04]) B.box(far, F + .78, z, .06, 1.2, .09, 0, wine); G.quad([far, F + .78, -W], [far, F + .78, W], [far, 2.3, W], [far, 2.3, -W], 0, 0, 1, 1, [1, 1, 1]); }
+  // schermo della prossima fermata, appeso al centro e leggibile da entrambi i lati
+  if (!head || id) { const x = at[at.length - 1] + .2; for (const r of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.86, .18), board.m); m.position.set(x - r * .036, 2.5, 0); m.rotation.y = -r * Math.PI / 2; g.add(m); } B.box(x, 2.395, 0, .06, .21, .9, 0, dark); for (const s of [-1, 1]) B.box(x, 2.6, s * .3, .02, .14, .02, 0, dark); }
+  const km = new THREE.Mesh(K.geometry(), AIR); km.castShadow = km.receiveShadow = true; const gm = G.mesh(PANE, { cast: false, receive: false }); gm.renderOrder = 5;
+  g.add(B.mesh(AIR), km, gm, lamps.mesh(LAMP, { cast: false, receive: false })); const leafM = leaf.map(b => { const m = b.mesh(AIR); g.add(m); return m; }); return { g, leaf: leafM };
 }
 
 // Banco di manovra visto dal posto di guida; origine al centro della testa, a terra
