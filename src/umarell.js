@@ -36,10 +36,10 @@ const TALK = { // discorsi fra un tram e l'altro: girano in ordine, così la sto
 // ------------------------------------------------------------ le figure
 // Guardano verso +x, mani dietro la schiena. Testa e braccio destro sono a parte: la testa segue il tram, il braccio indica.
 const LOOKS = [ // r, f: metri a destra e davanti a chi guarda
-  { r: -.78, f: 3.35, h: .97, coat: '#8a7b66', leg: '#3c3a38', skin: '#dca88c', hair: '#dcd8d0', hat: 'coppola', hatc: '#5a5347', glasses: true },
-  { r: -.06, f: 3.95, h: .93, coat: '#3a424d', leg: '#57534b', skin: '#e2b196', hair: '#c9c5bd', hat: 'cappello', hatc: '#3a3532', baffi: true },
-  { r: .65, f: 3.45, h: 1, coat: '#5c5f4e', leg: '#2e3440', skin: '#d8a283', hair: '#eeeae2', hat: null, glasses: true, pancia: 1.14 },
-  { r: 1.75, f: 4.35, h: .95, coat: '#6b4540', leg: '#45403a', skin: '#e0ad90', hair: '#b9b4ab', hat: 'coppola', hatc: '#6f6a60', umb: true },
+  { r: -.78, f: 3.35, h: .97, coat: '#8a7b66', leg: '#3c3a38', skin: '#dca88c', hair: '#dcd8d0', hat: 'coppola', hatc: '#5a5347', glasses: true, umb: '#7a2431' },
+  { r: -.06, f: 3.95, h: .93, coat: '#3a424d', leg: '#57534b', skin: '#e2b196', hair: '#c9c5bd', hat: 'cappello', hatc: '#3a3532', baffi: true, umb: '#2a3350' },
+  { r: .65, f: 3.45, h: 1, coat: '#5c5f4e', leg: '#2e3440', skin: '#d8a283', hair: '#eeeae2', hat: null, glasses: true, pancia: 1.14, umb: '#31483a' },
+  { r: 1.75, f: 4.35, h: .95, coat: '#6b4540', leg: '#45403a', skin: '#e0ad90', hair: '#b9b4ab', hat: 'coppola', hatc: '#6f6a60', umb: '#24262b' },
 ];
 const V = (...a) => new THREE.Vector3(...a), UP = V(0, 1, 0), WHITE = [1, 1, 1];
 function limb(K, a, b, r0, r1, col) { const A = V(...a), D = V(...b).sub(A), L = D.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, D.normalize())); K.add(new THREE.CylinderGeometry(r1, r0, L, 10), col, { at: A.addScaledVector(D, L / 2).toArray(), rot: [e.x, e.y, e.z] }); for (const [p, r] of [[a, r0], [b, r1]]) K.add(new THREE.SphereGeometry(r, 10, 7), col, { at: p }); }
@@ -67,7 +67,9 @@ function figure(t, mat) {
   if (t.hat === 'coppola') { H.add(new THREE.SphereGeometry(1, 18, 8, 0, 6.3, 0, 1.65), t.hatc, { at: [.008, .185, 0], k: [.132, .07, .115], rot: [0, 0, -.08] }); H.add(new THREE.CylinderGeometry(.075, .075, .012, 14), t.hatc, { at: [.105, .178, 0], rot: [0, 0, -.2] }); }
   if (t.hat === 'cappello') { H.add(new THREE.CylinderGeometry(.165, .17, .012, 22), t.hatc, { at: [.01, .192, 0], k: [1.08, 1, 1] }); H.add(new THREE.CylinderGeometry(.085, .108, .1, 18), t.hatc, { at: [.008, .245, 0], k: [1.12, 1, 1] }); H.add(new THREE.CylinderGeometry(.1085, .1105, .026, 18), '#15120f', { at: [.008, .212, 0], k: [1.12, 1, 1] }); }
   const head = new THREE.Mesh(H.geometry(), mat); head.position.set(.035, 1.5, 0); head.rotation.order = 'YXZ'; g.add(head);
-  let umb = null; if (t.umb) { const U = new Buf(); U.lathe(0, 1.95, 0, [[.56, 0], [.44, .14], [.2, .25], [.01, .3]], 10, rgb('#2a3350')); U.cyl(0, 1.05, 0, .012, .012, 1.15, 6, rgb('#222')); umb = U.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide })); umb.matrixAutoUpdate = true; umb.position.set(.16, 0, -.16); g.add(umb); }
+  // ombrello e braccio che lo regge: si vedono solo quando piove o nevica
+  const U = new Buf(), C = rgb(t.umb), W = new Kit(), G = [.2, 1.16, .17]; U.lathe(G[0], 2.0, -G[2], [[.5, 0], [.4, .13], [.19, .23], [.01, .28]], 12, C); U.cyl(G[0], 1.06, -G[2], .011, .011, 1.24, 6, rgb('#3a3230'));
+  const umb = new THREE.Group(); umb.add(U.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide }))); limb(W, [.01, 1.34, .205], [.03, 1.08, .25], .058, .052, t.coat); limb(W, [.03, 1.08, .25], G, .05, .042, t.coat); W.add(ball, t.skin, { at: G, k: [.04, .05, .04] }); umb.add(new THREE.Mesh(W.geometry(), mat)); umb.visible = false; g.add(umb);
   g.traverse(o => { o.castShadow = true; o.receiveShadow = true; }); g.scale.setScalar(t.h); return { g, head, back, point, umb, t, yaw: 0, hand: 0 };
 }
 
@@ -79,18 +81,18 @@ const NORD = Math.PI / 2 + .1, GAP = 26; // dove si guarda a riposo in piazza, s
 const DA = [[[0, 'Ècco, l arîva!', 'Ecco, arriva!', 'Ecco che arriva!'], [1, 'Al vén dala Staziån.', 'Viene dalla stazione.', 'Vien dalla stazione.']], [[2, 'Ai n é un èter!', 'Ce n’è un altro!', 'Ce n’è un altro!'], [0, 'Al vén dal Żigànt.', 'Viene dal Nettuno.', 'Vien dal Gigante.']]];
 const PLACES = [
   { eye: [.9, 54], dir: NORD, near: [[.9, 74], [-4, 70]], fence: [1.1, 59.6, 0], giri: 2, storia: TALK.storia,
-    ask: [1, 'Andaggna dal Żigànt?', 'Andiamo dal Nettuno?', 'Andoma dal Gigante?'] },
-  { s: 2887, lat: 7.6, turn: 3.05, rail: 5.7, giri: 2, da: DA, ask: [1, 'Andaggna a San Pîr?', 'Andiamo a San Pietro?', 'Andoma a San Pietro?'], storia: [
+    ask: [1, 'Andaggna dal Żigànt?', 'Andiamo dal Nettuno?', 'Andiamo dal Gigante?'] },
+  { s: 2887, lat: 7.6, turn: 3.05, rail: 5.7, giri: 2, da: DA, ask: [1, 'Andaggna a San Pîr?', 'Andiamo a San Pietro?', 'Andiamo a San Pietro?'], storia: [
     [[0, 'Al canpanéll l é èlt 70 mêter.', 'Il campanile è alto 70 metri.', 'Il campanile è alto 70 metri, ve’!'], [1, 'E däntr ai n é un èter, pió vèc’.', 'E dentro ce n’è un altro, più vecchio.', 'E dentro ce n’è un altro, più vecchio.'], [2, 'L é sänper méi tgnîr quall vèc’.', 'È sempre meglio tenere quello vecchio.', 'È sempre mei tenere quello vecchio.']],
     [[1, 'L albêrg qué l êra un seminèri.', 'L’albergo qui era un seminario.', 'L’albergo qua era un seminario.'], [0, 'E adès ai stà i sgnåuri.', 'E adesso ci stanno i signori.', 'E adesso ci stanno i signori.'], [1, 'Mé ai ò guardè såul al prêzi.', 'Io ho guardato solo il prezzo.', 'Io ho guardato solo il prezzo.']]] },
-  { s: 2374, lat: -7, turn: 1.12, rail: -2.1, giri: 2, da: DA, ask: [1, 'Andaggna da Garibèldi?', 'Andiamo da Garibaldi?', 'Andoma da Garibaldi?'], storia: [
+  { s: 2374, lat: -7, turn: 1.12, rail: -2.1, giri: 2, da: DA, ask: [1, 'Andaggna da Garibèldi?', 'Andiamo da Garibaldi?', 'Andiamo da Garibaldi?'], storia: [
     [[0, 'Garibèldi l é qué dal 1900.', 'Garibaldi è qui dal 1900.', 'Garibaldi è qua dal 1900.'], [1, 'I an litighè tant par savair in duv métterel.', 'Hanno litigato tanto per decidere dove metterlo.', 'Han litigato un bel po’ per dove metterlo.'], [0, 'Mé a l arêv méss pió in là.', 'Io l’avrei messo più in là.', 'Io l’avrei messo più in là.']],
     [[2, 'L’Arèna l êra un teâter al’âria avêrta.', 'L’Arena era un teatro all’aperto.', 'L’Arena era un teatro all’aria aperta.'], [1, 'E s’al piuvêva?', 'E se pioveva?', 'E se pioveva?'], [2, 'Tótt a cà!', 'Tutti a casa!', 'Mo tutti a casa!']]] },
-  { s: 1950, lat: -8, turn: .95, rail: -2.1, giri: 2, da: DA, ask: [1, 'Andaggna ala Muntagnôla?', 'Andiamo alla Montagnola?', 'Andoma alla Montagnola?'], storia: [
+  { s: 1950, lat: -8, turn: .95, rail: -2.1, giri: 2, da: DA, ask: [1, 'Andaggna ala Muntagnôla?', 'Andiamo alla Montagnola?', 'Andiamo alla Montagnola?'], storia: [
     [[0, 'La Muntagnôla l é fâta coi sâs dal castèl ed Galîra.', 'La Montagnola è fatta con le macerie del castello di Galliera.', 'La Montagnola è fatta coi sassi del castello di Galliera.'], [1, 'I l an tirè żå zénc vôlt!', 'L’hanno buttato giù cinque volte!', 'L’han tirato giù cinque volte!'], [2, 'Zénc vôlt? Che bî lavurîr!', 'Cinque volte? Che bei lavori!', 'Cinque volte? Mo che bei lavori!']],
     [[2, 'Äl schèl äli én dal 1896.', 'La scalinata è del 1896.', 'La scala è del 1896.'], [0, 'Vût andèr só?', 'Vuoi salire?', 'Vuoi andar su?'], [2, 'Nå, ai ò mèl a un żnòc’.', 'No, ho male a un ginocchio.', 'No no, c’ho male a un ginocchio.']]] },
 ];
-const STAY = [0, 'Brèv. A stän qué a guardèr i tranvâi.', 'Bravo. Stiamo qui a guardare i tram.', 'Bravo. Stoma chi a guardare i tranvài.'], ANSWER = 30; // secondi per rispondere, poi si resta
+const STAY = [0, 'Brèv. A stän qué a guardèr i tranvâi.', 'Bravo. Stiamo qui a guardare i tram.', 'Bravo. Stiamo qua a guardare i tranvài.'], ANSWER = 30; // secondi per rispondere, poi si resta
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Umarell {
   constructor(scene, { route, back, people }) {
@@ -142,13 +144,13 @@ export class Umarell {
       const L = this.line, talks = L && L.who === i, base = this.dir + [.05, -.06, .16, .22][i], other = L && !talks ? this.men[L.who] : talks ? this.men[(i + 1) % 3] : null, close = d > -30 && past < 6; // col tram davanti si guarda il tram, se no chi parla
       const aim = other && !close ? Math.atan2(other.n - m.n, other.e - m.e) : view ? Math.atan2(T.n - m.n, T.e - m.e) : base; m.yaw += clamp(wrap(aim - m.yaw), -1, 1) * ease; m.g.rotation.y = base + Math.sin(this.t * .31 + i * 2) * .05; m.g.rotation.z = Math.sin(this.t * .5 + i * 1.7) * .008;
       m.head.rotation.set(0, clamp(wrap(m.yaw - m.g.rotation.y), -1.15, 1.15), talks ? Math.sin(this.t * 9) * .035 : Math.sin(this.t * .8 + i) * .02);
-      const h = talks && m.hand; m.back.visible = !h; m.point.visible = !!h; if (h) m.point.rotation.set(0, clamp(wrap(to - m.g.rotation.y), -.6, .6), .05 + Math.sin(this.t * 5) * .05); if (m.umb) m.umb.visible = kind === 'pioggia' || kind === 'neve';
+      const wet = m.umb.visible = kind === 'pioggia' || kind === 'neve', h = talks && m.hand && !wet; m.back.visible = !h && !wet; m.point.visible = !!h; if (h) m.point.rotation.set(0, clamp(wrap(to - m.g.rotation.y), -.6, .6), .05 + Math.sin(this.t * 5) * .05);
     });
   }
   // distanza del tram, per il rumore
   get loud() { return this.pos ? clamp(1.25 - Math.hypot(this.pos[0] - this.eye[0], this.pos[1] - this.eye[1]) / 75, 0, 1) : 0; }
   camera(cam, look) { const P = cam.aspect < 1; cam.fov = P ? 72 : 52; cam.position.set(this.eye[0], 1.74 + Math.sin(this.t * .9) * .004, -this.eye[1]); cam.rotation.set(look.y + (P ? .03 : .05), this.yaw - Math.PI / 2 + look.x, 0, 'YXZ'); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
   mouth(cam) { // dove sta la testa di chi parla, in frazioni di schermo; null se è fuori vista
-    const m = this.men[this.line.who], v = m.head.getWorldPosition(V()); v.y += .42; v.project(cam); return v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 ? [(v.x + 1) / 2, (1 - v.y) / 2] : null;
+    const m = this.men[this.line.who], v = m.head.getWorldPosition(V()); v.y += m.umb.visible ? .74 : .42; /* sopra l'ombrello, se c'è */ v.project(cam); return v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 ? [(v.x + 1) / 2, (1 - v.y) / 2] : null;
   }
 }

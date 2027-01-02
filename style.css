@@ -49,9 +49,12 @@ small{display:block;margin-top:12px;font-size:13px;opacity:.85}
 #parola{position:fixed;z-index:6;left:50%;top:26%;transform:translateX(-50%);width:min(300px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border-radius:14px;background:var(--cream);color:#3a120c;text-align:center;box-shadow:0 0 0 100vmax rgba(20,8,24,.6)}#parola[hidden]{display:none}
 #parola label{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif;margin-bottom:10px}#parola input{width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #8e1a2a;border-radius:10px;background:#fff;color:#3a120c;font:500 18px Barlow,sans-serif;text-align:center}
 #parola p{min-height:20px;margin:6px 0;font-size:15px}#parola div{display:flex;gap:10px}#parola div button{flex:1}#lascia{color:var(--cream)}@media(max-height:460px){#parola{top:8px}}
-/* fumetto degli umarell: bolognese grande, traduzione sotto */
+/* premio per chi arriva in via Ugo Bassi */
+#premio{position:fixed;z-index:6;left:50%;top:22%;transform:translateX(-50%);width:min(280px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border-radius:14px;background:var(--cream);color:#3a120c;text-align:center;box-shadow:0 6px 24px rgba(20,8,24,.45)}#premio[hidden]{display:none}#premio strong{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif}#premio p{margin:8px 0 12px;font-size:17px}@media(max-height:460px){#premio{top:60px}}
+/* fumetto degli umarell, e pulsante che passa dalla propria lingua al dialetto */
 #dice{position:fixed;left:0;top:0;width:max-content;max-width:min(300px,calc(100vw - 20px));padding:9px 14px 10px;border-radius:12px;background:var(--cream);color:#3a120c;text-align:center;font-size:15px;line-height:1.25;text-wrap:balance}
-#dice b{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif;margin-bottom:3px}
+#dice b{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif}
+#parlata{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}#parlata[hidden]{display:none}
 #dice::after{content:"";position:absolute;left:var(--punta);bottom:-9px;margin-left:-9px;border:9px solid transparent;border-top-color:var(--cream);border-bottom:0}#dice.lontano::after{display:none}
 #hud.umarell #line{visibility:hidden}
 #andoma{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;padding:0 12px}#andoma[hidden]{display:none}#andoma button{min-width:140px}
