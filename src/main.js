@@ -59,7 +59,9 @@ async function fetchWeather() {
   } catch { wx = null; } nowText(); if (world) setTime(time);
 }
 function nowText() { const h = new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }); $('now').textContent = wx ? `A Bologna ora: ${h}, ${wx.temp}°, ${wx.name}.` : `A Bologna ora: ${h}. Meteo reale non disponibile.`; }
-let world, time = 'ora'; const picked = n => document.querySelector(`[name=${n}]:checked`).value;
+let world, time = 'ora'; // Il gioco pubblico si limita a via dell'Indipendenza e via Ugo Bassi; con ?linea nell'indirizzo torna tutta la Linea Rossa
+const WHOLE = new URLSearchParams(location.search).has('linea'), UGO = 3200; for (const e of document.querySelectorAll(WHOLE ? '.due' : '.linea')) e.remove(); if (WHOLE) document.querySelector('[name=to][value=nettuno]').checked = true;
+const picked = n => document.querySelector(`[name=${n}]:checked`)?.value || 'indipendenza';
 function setTime(k) {
   time = k; const t = weather(k === 'ora' ? nowLight() : TIMES[k]), wet = t.kind === 'pioggia', a = t.az * Math.PI / 180, e = t.el * Math.PI / 180, d = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e)), u = world.sky.u;
   world.sun = d; sunL.color.set(t.sun); sunL.intensity = t.si; hemi.color.set(t.hemi[0]); hemi.groundColor.set(t.hemi[1]); hemi.intensity = t.hemi[2]; renderer.toneMappingExposure = t.exp; uniforms.uNight.value = t.night;
@@ -115,7 +117,7 @@ const limitAt = s => world.lim[Math.max(0, Math.min(world.lim.length - 1, Math.r
 
 function newGame(auto, ride = false) {
   // da via dell'Indipendenza si parte a porte chiuse, subito dopo la fermata della stazione
-  const from = picked('from'), short = from === 'indipendenza', far = picked('to') === 'lepido', real = world.real; world.far = far; const list = far ? [...real.slice(0, -1), { ...real[real.length - 1], end: true }] : [...real.filter(s => s.s < world.piazza.s), world.piazza];
+  const from = picked('from'), short = from === 'indipendenza', far = picked('to') === 'lepido', bassi = picked('to') === 'bassi', real = world.real; world.far = far; world.bassi = bassi; const list = far ? [...real.slice(0, -1), { ...real[real.length - 1], end: true }] : bassi ? [...real.filter(s => s.s < UGO), { ...real.find(s => s.name === 'Ugo Bassi'), end: true }] : [...real.filter(s => s.s < world.piazza.s), world.piazza];
   world.stops = short ? [world.mouth, ...list.filter(s => s.s > world.mouth.s)] : list.slice(list.findIndex(s => s.name === { stalingrado: 'Stalingrado', fiera: 'Fiera Michelino', sanfelice: 'Porta San Felice' }[from])); world.end = world.stops[world.stops.length - 1].s + HALF;
   const stops = world.stops, front = stops[0].s + HALF; let t = 0; const due = stops.map((s, i) => { if (i) { let a = stops[i - 1].s; for (; a < s.s; a += 5) t += 5 / (limitAt(a + HALF) / 3.6 * .84); t += 19; } return Math.round(t); });
   G = { ride, pois: POI.filter(p => ride || !p[3]), m: new Motion(front), from: front, i: short ? 1 : 0, t: 0, auto, open: !short, openT: 0, due, res: [], over: 0, hard: 0, poi: 0, said: -1, done: false, doorAnim: 1, bell: [], cross: null, nextCross: front + 45, tip: 9 };
@@ -140,8 +142,8 @@ function serve(st, err) { // apertura porte e valutazione della fermata
   if (st.end) { finish(); return; } G.open = true; G.openT = 0; sound.doors(true); message(G.ride ? st.name : p >= 95 ? 'Fermata perfetta' : p >= 70 ? `Buona fermata, a ${Math.abs(err).toFixed(1)} m dal segnale` : `Fermata imprecisa, ${Math.abs(err).toFixed(1)} m`, 3); sound.say(st.say);
 }
 function finish() {
-  G.done = true; mode = 'finale'; flyT = 0; $('hud').hidden = true; sound.say(world.far ? 'Capolinea. Emilio Lepido.' : 'Capolinea. Piazza del Nettuno.'); const where = world.far ? 'Hai attraversato Bologna fino a Borgo Panigale, al capolinea Emilio Lepido.' : 'Davanti a te il Nettuno, Palazzo d’Accursio e San Petronio.'; $('look').textContent = world.far ? 'Guardati intorno' : 'Resta in piazza'; const r = G.res, prec = Math.round(r.reduce((s, x) => s + x.p, 0) / r.length), late = r[r.length - 1].late, punt = Math.max(0, Math.round(100 - Math.max(0, late - 15) * .7)), comf = Math.max(0, Math.round(100 - G.hard * 12)), lim = Math.max(0, Math.round(100 - G.over * 2.5)), bell = G.bell.length ? Math.round(100 * G.bell.reduce((a, b) => a + b, 0) / G.bell.length) : null, tot = Math.round(bell === null ? prec * .4 + punt * .2 + comf * .2 + lim * .2 : prec * .35 + punt * .2 + comf * .15 + lim * .15 + bell * .15);
-  $('grade').textContent = G.auto ? (world.far ? 'Sei a Borgo Panigale' : 'Sei in piazza') : tot >= 92 ? 'Tranviere provetto' : tot >= 75 ? 'Bella corsa' : tot >= 50 ? 'Corsa da rodare' : 'Passeggeri scossi'; $('sum').textContent = G.auto ? where : `${tot} punti su 100. ${where}`;
+  G.done = true; mode = 'finale'; flyT = 0; $('hud').hidden = true; sound.say(world.far ? 'Capolinea. Emilio Lepido.' : world.bassi ? 'Capolinea. Ugo Bassi.' : 'Capolinea. Piazza del Nettuno.'); const where = world.far ? 'Hai attraversato Bologna fino a Borgo Panigale, al capolinea Emilio Lepido.' : world.bassi ? 'Hai percorso via dell’Indipendenza e via Ugo Bassi. Ora uno sguardo alla piazza che hai costeggiato.' : 'Davanti a te il Nettuno, Palazzo d’Accursio e San Petronio.'; $('look').textContent = world.far ? 'Guardati intorno' : 'Resta in piazza'; const r = G.res, prec = Math.round(r.reduce((s, x) => s + x.p, 0) / r.length), late = r[r.length - 1].late, punt = Math.max(0, Math.round(100 - Math.max(0, late - 15) * .7)), comf = Math.max(0, Math.round(100 - G.hard * 12)), lim = Math.max(0, Math.round(100 - G.over * 2.5)), bell = G.bell.length ? Math.round(100 * G.bell.reduce((a, b) => a + b, 0) / G.bell.length) : null, tot = Math.round(bell === null ? prec * .4 + punt * .2 + comf * .2 + lim * .2 : prec * .35 + punt * .2 + comf * .15 + lim * .15 + bell * .15);
+  $('grade').textContent = G.auto ? (world.far ? 'Sei a Borgo Panigale' : world.bassi ? 'Sei in via Ugo Bassi' : 'Sei in piazza') : tot >= 92 ? 'Tranviere provetto' : tot >= 75 ? 'Bella corsa' : tot >= 50 ? 'Corsa da rodare' : 'Passeggeri scossi'; $('sum').textContent = G.auto ? where : `${tot} punti su 100. ${where}`;
   const rows = G.auto ? [] : [['Precisione alle fermate', prec], ['Puntualità', punt], ['Comfort', comf], ['Rispetto dei limiti', lim], ...(bell === null ? [] : [['Campana ai pedoni', bell]])]; $('rows').replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement('span'), { textContent: a }), Object.assign(document.createElement('b'), { textContent: b })])); setTimeout(() => { if (mode === 'finale') $('end').hidden = false; }, 9000);
 }
 
@@ -261,7 +263,7 @@ function bind() {
   $('drive').onclick = () => go(false); $('ride').onclick = () => go(true); $('sit').onclick = () => go(true, true); $('off').onclick = $('again').onclick = () => { $('hud').hidden = true; mode = 'title'; G = null; world.cab.g.visible = false; world.tram.visible = false; $('end').hidden = true; $('start').hidden = false; }; $('look').onclick = () => { $('end').hidden = true; if (flyT > 50) flyT = 9; };
   $('times').addEventListener('change', e => setTime(e.target.value)); $('sky').addEventListener('change', e => { sky = e.target.value; setTime(time); }); addEventListener('resize', resize);
   // da Porta San Felice si va solo verso Borgo Panigale
-  $('from').addEventListener('change', e => { const only = e.target.value === 'sanfelice', n = document.querySelector('[name=to][value=nettuno]'); n.disabled = only; if (only) document.querySelector('[name=to][value=lepido]').checked = true; });
+  if (WHOLE) $('from').addEventListener('change', e => { const only = e.target.value === 'sanfelice', n = document.querySelector('[name=to][value=nettuno]'); n.disabled = only; if (only) document.querySelector('[name=to][value=lepido]').checked = true; });
 }
 
 async function boot() {

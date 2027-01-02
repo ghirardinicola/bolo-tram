@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>BoloTram</title>
-<meta name="claude:search" content="Simulatore di guida del tram di Bologna in 3D, in italiano. Si guida dalla cabina con due leve, marcia e freno, lungo via dell’Indipendenza, o da via Stalingrado, fino a Piazza Maggiore e alla Fontana del Nettuno, su binari e palazzi ricavati da dati reali. Fermate, porte, campana, punteggio, guida automatica e viaggio da passeggero con scelta del posto. Simile ai simulatori di treno giapponesi come Densha de Go.">
+<meta name="claude:search" content="Simulatore di guida del tram di Bologna in 3D, in italiano. Si guida dalla cabina con due leve, marcia e freno, lungo via dell’Indipendenza e via Ugo Bassi, passando davanti alla Fontana del Nettuno, su binari e palazzi ricavati da dati reali. Fermate, porte, campana, punteggio, guida automatica e viaggio da passeggero con scelta del posto. Simile ai simulatori di treno giapponesi come Densha de Go.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -16,16 +16,17 @@
 <section id="start">
   <div class="sheet">
     <h1>BoloTram</h1>
-    <p>Guida il tram lungo via dell’Indipendenza fino al Nettuno, oppure percorri tutta la Linea Rossa.</p>
-    <fieldset id="from"><legend>Partenza</legend>
+    <p>Guida il tram lungo via dell’Indipendenza e via Ugo Bassi, passando davanti al Nettuno.</p>
+    <fieldset id="from" class="linea"><legend>Partenza</legend>
       <label><input type="radio" name="from" value="indipendenza" checked><span>Via Indipendenza</span></label>
       <label><input type="radio" name="from" value="stalingrado"><span>Via Stalingrado</span></label>
       <label><input type="radio" name="from" value="fiera"><span>Fiera Michelino</span></label>
       <label><input type="radio" name="from" value="sanfelice"><span>Porta San Felice</span></label>
     </fieldset>
     <fieldset id="to"><legend>Arrivo</legend>
-      <label><input type="radio" name="to" value="nettuno" checked><span>Il Nettuno</span></label>
-      <label><input type="radio" name="to" value="lepido"><span>Emilio Lepido, capolinea</span></label>
+      <label class="due"><input type="radio" name="to" value="bassi" checked><span>Via Ugo Bassi</span></label>
+      <label><input type="radio" name="to" value="nettuno"><span>Il Nettuno</span></label>
+      <label class="linea"><input type="radio" name="to" value="lepido"><span>Emilio Lepido, capolinea</span></label>
     </fieldset>
     <fieldset id="times"><legend>Luce</legend>
       <label><input type="radio" name="time" value="ora" checked><span>Adesso</span></label>
