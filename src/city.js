@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Buf, rgb, pairs } from './geo.js';
 import { BRIDGE, hump, groundAt, rnd } from './route.js';
-import { facadeMeshes, frontOf, majani, terrace, upperFront } from './facades.js';
+import { accursio, facadeMeshes, frontOf, majani, terrace, tiled, tileFront, topped, upperFront } from './facades.js';
 import { Face } from './landmarks.js';
 import { groundTexture, label } from './textures.js';
 
@@ -31,18 +31,18 @@ export const lanterns = [];
 const scaleC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 // Portico: arcata vera davanti, parete di fondo con le vetrine, soffitto in ombra
-export function arcade(B, a, b, y0, top, col, { depth = 3.9, inside = true, stone = false, bays = 0, pier = .42, kind = '' } = {}) {
+export function arcade(B, a, b, y0, top, col, { depth = 3.9, inside = true, stone = false, bays = 0, pier = .42, kind = '', rise: R = 0 } = {}) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dn = (b[1] - a[1]) / L, nx = dn, nn = -dx;
-  const n = bays || Math.max(1, Math.round(L / (kind === 'bugnato' ? 4.4 : kind === 'colonne' ? 3.5 : 3.9))), w = L / n, col0 = kind === 'colonne', pw = bays ? pier : Math.min(col0 ? .26 : kind === 'bugnato' ? .55 : .42, w * .14), T = .55, half = w / 2 - pw, rise = bays ? half : kind === 'bugnato' ? .7 : Math.min(half, 1.55), ys = top - (bays ? .5 : 1) - rise, N = [nx, 0, -nn];
+  const n = bays || Math.max(1, Math.round(L / (kind === 'bugnato' ? 4.4 : kind === 'colonne' ? 3.5 : 3.9))), w = L / n, col0 = kind === 'colonne', pw = bays ? pier : Math.min(col0 ? .26 : kind === 'bugnato' ? .55 : .42, w * .14), T = .55, half = w / 2 - pw, rise = R || (bays ? half : kind === 'bugnato' ? .7 : Math.min(half, 1.55)), ys = top - (bays ? .5 : 1) - rise, N = [nx, 0, -nn];
   const P = (u, y, d = 0) => [a[0] + dx * u - nx * d, y0 + y, -(a[1] + dn * u - nn * d)];
-  const pl = B.plain, pc = kind === 'mattone' ? rgb('#b0664a') : stone ? STONE : col, dark = scaleC(col, .62), SEG = 7;
+  const pl = B.plain, pc = kind === 'mattone' ? rgb('#b0664a') : stone ? STONE : col, dark = scaleC(col, .62), SEG = bays ? 12 : 7;
   for (let k = 0; k < n; k++) {
     const x = k * w, m = x + w / 2;
     for (const [u0, u1] of [[x, x + pw], [x + w - pw, x + w]]) pl.quad(P(u0, col0 ? ys : 0), P(u1, 0), P(u1, top), P(u0, top), 0, 0, .1, 1, col0 ? col : pc, N);
     // capitelli e basi in arenaria
     for (const [y, h] of [[0, .45], [ys - .28, .28]]) pl.box(...(() => { const q = P(x, 0, T / 2); return [q[0], y0 + y, -q[2]]; })(), pw * 2 + .1, h, T + .1, Math.atan2(dn, dx), STONE, .3);
     if (col0) { const q = P(x, 0, T / 2), e = [q[0], -q[2]]; pl.cyl(e[0], y0 + .45, e[1], .25, .21, ys - .73, 12, STONE, .3, false); if (k === n - 1) { const z = P(L, 0, T / 2); pl.cyl(z[0], y0, -z[2], .25, .21, ys, 12, STONE, .3, false); } }
-    if (kind === 'bugnato') for (let y = .5; y < ys - .3; y += .42) pl.box(...(() => { const q = P(x, 0, T / 2); return [q[0], y0 + y, -q[2]]; })(), pw * 2 + .07, .36, T + .07, Math.atan2(dn, dx), pc, .3);
+    if (kind === 'bugnato') for (let y = .5; y < ys - .3; y += .42) pl.box(...(() => { const q = P(x, 0, T / 2); return [q[0], y0 + y, -q[2]]; })(), pw * 2 + (bays ? .16 : .07), .36, T + (bays ? .16 : .07), Math.atan2(dn, dx), pc, .3);
     if (kind === 'mattone') pl.box(...(() => { const q = P(x, 0, T / 2); return [q[0], y0 + ys * .5, -q[2]]; })(), pw * 2 + .05, .16, T + .05, Math.atan2(dn, dx), STONE, .3);
     if (kind && inside) { // lanterna e trave di ogni campata
       const q = P(m, 0, 1.9), e = q[0], g = -q[2], y = y0 + top - 1.25; pl.cyl(e, y + .42, g, .012, .012, .8, 4, rgb('#2c2a28'), .2, false); pl.cyl(e, y, g, .1, .15, .34, 6, rgb('#f6e3b4')); pl.cyl(e, y + .34, g, .18, .03, .12, 6, rgb('#2c2a28')); lanterns.push(e, y + .15, -g);
@@ -82,7 +82,8 @@ export function* cityParts(scene, data, route, M) {
     if (tower) { towerBlock(B, ring, h, ce, cn, b); continue; }
     if (b.sp === 'majani') { majani(B, ring, H); continue; }
     const up = S ? B[S.up] : B['up' + t], bay = S ? S.bay : BAY[t], old = t === 0 || t === 1 || t === 5 || t === 6;
-    const gh = low ? h - .2 : h < 7 ? 0 : old ? (b.p ? 5.3 : 4.6) : 4.1, fh = S ? S.fh : old ? (t === 1 || t === 6 ? 4.3 : 3.9) : t === 3 ? 3.5 : 3.15, corn = h > 7 ? (old ? .9 : .5) : .2;
+    const G = b.g, ph = b.sp && tiled(b.sp) ? b.f || b.sp : null, gh = G ? G[0] : low ? h - .2 : h < 7 ? 0 : old ? (b.p ? 5.3 : 4.6) : 4.1, fh = S ? S.fh : old ? (t === 1 || t === 6 ? 4.3 : 3.9) : t === 3 ? 3.5 : 3.15, corn = ph && topped(ph) ? .2 : h > 7 ? (old ? .9 : .5) : .2;
+    if (b.sp === 'accursio') { for (let i = 0; i < m; i++) { const a = ring[i], q = ring[(i + 1) % m], L = Math.hypot(q[0] - a[0], q[1] - a[1]), nb = b.b[i] / 10; if (L < .3 || nb >= h - .3) continue; if (nb > 0 || L < 4) B.plain.quad([a[0], nb + y0, -a[1]], [q[0], nb + y0, -q[1]], [q[0], H, -q[1]], [a[0], H, -a[1]], 0, 0, L / 4, 1, rgb('#8a6650')); else accursio(B, a, q, H, y0, b.q); } B.roof.flat(ring, [], H, WHITE, .4); continue; }
     const floors = Math.max(1, Math.round((h - gh - corn - band) / fh)), yTop = H - corn;
     for (let i = 0; i < m; i++) {
       const a = ring[i], q = ring[(i + 1) % m], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < .05) continue;
@@ -96,22 +97,23 @@ export function* cityParts(scene, data, route, M) {
       const port = b.p && b.p[i];
       if (b.sp && frontOf(b.sp, B, a, q, H, route, y0)) continue;
       if (gh) {
-        if (port) { arcade(B, a, q, y0, gh, gcol, { stone: S ? S.arc === 'pietra' || S.arc === 'bugnato' : t === 1 || t === 6, kind: S?.arc || '' }); }
+        if (port && G) arcade(B, a, q, y0, gh, rgb(G[1]), { bays: Math.max(1, Math.round(L / G[2])), pier: G[3] === 'colonne' ? .3 : G[3] === 'pilastri' ? .5 : G[2] * .11, kind: G[3], stone: G[3] === 'pietra', rise: G[3] === 'pilastri' ? .01 : 0 });
+        else if (port) { arcade(B, a, q, y0, gh, gcol, { stone: S ? S.arc === 'pietra' || S.arc === 'bugnato' : t === 1 || t === 6, kind: S?.arc || '' }); }
         else {
           // chi svolta l'angolo trova il portico aperto anche di lato
           const pr = b.p && b.p[(i + m - 1) % m], nx2 = b.p && b.p[(i + 1) % m], D = 3.9; let s0 = 0, s1 = L;
           const A = u => [a[0] + dx * u, a[1] + dn * u];
-          if (pr && L > D + 1) { arcade(B, A(0), A(D), y0, gh, gcol, { inside: false }); s0 = D; }
-          if (nx2 && L > s0 + D + 1) { arcade(B, A(L - D), A(L), y0, gh, gcol, { inside: false }); s1 = L - D; }
+          if (pr && L > D + 1) { arcade(B, A(0), A(D), y0, gh, G ? rgb(G[1]) : gcol, { inside: false }); s0 = D; }
+          if (nx2 && L > s0 + D + 1) { arcade(B, A(L - D), A(L), y0, gh, G ? rgb(G[1]) : gcol, { inside: false }); s1 = L - D; }
           const k = Math.max(1, Math.round((s1 - s0) / 4.2)) / 4;
           if (near) wall(old ? (rnd(ce, i + 8) < .5 ? B.shopAlt : B.shopOld) : B.shopNew, s0, s1, y0, y0 + gh, U, 0, U + k, 1, gcol); else wall(up, s0, s1, y0, y0 + gh, U, 0, U + (s1 - s0) / bay / 4, .5);
           if (y0 > .1) wall(B.plain, 0, L, 0, y0, 0, 0, L / 4, 1, STONE);
         }
       }
-      if (b.d < 24) { const mid = P(L / 2, 0); const f = route.locate(mid[0], -mid[2]); if (Math.abs(f.lat) < 60) (Math.abs(f.lat) < 24 ? fronts : sides).push({ b, h: yTop, fl: floors, bays, U, s: f.s, lat: f.lat, a, dx, dn, L, nx, nn, y: y0 + gh, port, y0, i, kind: S?.arc || '' }); }
+      if (b.d < 24) { const mid = P(L / 2, 0); const f = route.locate(mid[0], -mid[2]); if (Math.abs(f.lat) < 60) (Math.abs(f.lat) < 24 ? fronts : sides).push({ b, h: yTop, fl: floors, bays, U, s: f.s, lat: f.lat, a, dx, dn, L, nx, nn, y: y0 + gh, port, y0, i, kind: S?.arc || '', gc: port && G ? rgb(G[1]) : gcol }); }
       if (low) { if (L > 6) terrace(B.plain, new Face(a, q), H); continue; }
       if (band) wall(B.plain, 0, L, yTop - band, yTop, 0, 0, L / 4, .5);
-      wall(up, 0, L, y0 + gh, yTop - band, U, gh ? 0 : 0, U + bays / 4, floors / 2);
+      if (ph && L > 2.5) tileFront(port ? ph : Array.isArray(ph) ? ph[0][0] : ph, a, q, y0 + gh, yTop); else wall(up, 0, L, y0 + gh, yTop - band, U, gh ? 0 : 0, U + bays / 4, floors / 2);
       if (b.sp) upperFront(b.sp, scene, B, a, q, y0 + gh, yTop, route);
       if (b.d < 60 && h > 7) { // cornicione e marcapiano
         const e = old ? .5 : .18, c1 = old ? scaleC(STONE, .95) : scaleC(col, .9);
@@ -126,11 +128,11 @@ export function* cityParts(scene, data, route, M) {
           if (rnd(ce, 41) < .2 && L > 12 && loc.s > 1900) { const u = L * .5, y = y0 + gh + 1.1, cs = ['#1f7a45', '#f1efe8', '#b8242c'].map(c => rgb(c)); for (const o of [-.5, .5]) { const a0 = P(u + o, y, .1), a1 = P(u + o * 2.4, y + 1.25, 1.35); const V = (t, d) => [a0[0] + (a1[0] - a0[0]) * t, a0[1] + (a1[1] - a0[1]) * t - d, a0[2] + (a1[2] - a0[2]) * t]; for (let k = 0; k < 3; k++) { const q = [V(1, k * .36), V(.4, k * .36), V(.4, k * .36 + .36), V(1, k * .36 + .36)], c = o < 0 ? cs[k] : rgb('#8f1d2c'); B.plain.quad(...q, 0, 0, .1, .1, c); B.plain.quad(q[1], q[0], q[3], q[2], 0, 0, .1, .1, c); } } } // bandiere
         }
         // balconi dei condomini
-        if (t === 2 && b.d < 32 && L > 9) for (let f = 1; f < floors; f++) for (let k = 1; k < bays; k += 3) {
+        if (t === 2 && !ph && b.d < 32 && L > 9) for (let f = 1; f < floors; f++) for (let k = 1; k < bays; k += 3) {
           const y = y0 + gh + f * (yTop - y0 - gh) / floors, c = P((k + .5) * L / bays, y, .6); B.plain.box(c[0], y - .1, -c[2], L / bays * 1.5, .16, 1.2, Math.atan2(dn, dx), STONE); B.plain.box(...(() => { const g = P((k + .5) * L / bays, y, 1.17); return [g[0], y, -g[2]]; })(), L / bays * 1.5, .95, .05, Math.atan2(dn, dx), scaleC(col, .8));
         }
         // balconcini nobili
-        if (old && b.d < 22 && L > 10 && rnd(ce, i + 5) > .45) { const k = (bays >> 1) + .5, g = P(k * L / bays, 0, .5); B.plain.box(g[0], y0 + gh + .1, -g[2], 2.6, .2, 1, Math.atan2(dn, dx), STONE); for (let r = -5; r <= 5; r++) { const z = P(k * L / bays + r * .24, 0, .95); B.plain.box(z[0], y0 + gh + .3, -z[2], .04, .85, .04, 0, rgb('#2c2a28')); } B.plain.box(...(() => { const z = P(k * L / bays, 0, .95); return [z[0], y0 + gh + 1.12, -z[2]]; })(), 2.6, .06, .08, Math.atan2(dn, dx), rgb('#2c2a28')); }
+        if (old && !ph && b.d < 22 && L > 10 && rnd(ce, i + 5) > .45) { const k = (bays >> 1) + .5, g = P(k * L / bays, 0, .5); B.plain.box(g[0], y0 + gh + .1, -g[2], 2.6, .2, 1, Math.atan2(dn, dx), STONE); for (let r = -5; r <= 5; r++) { const z = P(k * L / bays + r * .24, 0, .95); B.plain.box(z[0], y0 + gh + .3, -z[2], .04, .85, .04, 0, rgb('#2c2a28')); } B.plain.box(...(() => { const z = P(k * L / bays, 0, .95); return [z[0], y0 + gh + 1.12, -z[2]]; })(), 2.6, .06, .08, Math.atan2(dn, dx), rgb('#2c2a28')); }
       } else wall(B.plain, 0, L, yTop, H, 0, 0, L / 4, .2, STONE);
     }
     const tile = old || t === 2, rb = tile ? B.roof : B.plain, rc = tile ? WHITE : rgb('#8d8a84');

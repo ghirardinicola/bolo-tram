@@ -131,6 +131,9 @@ export class Rich {
       else if (!it && r > .9) this.shutter(c, g, u, q.w, hh, y0, seed);
       else this.shop(c, g, u, q.w, hh, y0, seed, it || { cat: Math.floor(rnd(seed, 8) * 11) }, f, o);
     }
+    const up = q.H * .86; if (up > hh + .15) { // portici alti: muro sopra i negozi, con le finestrelle dell'ammezzato
+      const col = mul(f.gc, f.port ? .8 : 1), lo = y0 + hh, top = y0 + up; g.rect(c.P, q.s0, lo, q.s0 + q.n * q.w, top, .05, col); if (up - hh > 1.5) for (let k = 0; k < q.n; k++) { const m = q.s0 + (k + .5) * q.w, h = Math.min(1.5, up - hh - .7), y = lo + (up - hh - h) * .55; g.box(c.P, m, y - .12, .1, 1.5, h + .24, .12, mul(STONE, .95)); g.box(c.P, m, y, .13, 1.26, h, .1, rgb('#3a464c')); g.box(c.P, m, y, .17, .06, h, .06, mul(STONE, 1.1)); g.box(c.P, m, y - .2, .2, 1.7, .1, .3, STONE); }
+    }
     const L = f.L; if (f.port) { // pavimento lucido del portico, più scuro verso il fondo
       const y = y0 + .016, A = o.p(0, y, -DEPTH), B = o.p(L, y, -DEPTH), D = o.p(L, y, 0), E = o.p(0, y, 0), k = c.T.v(...A, 0, 1, 0, 0, 0, [.5, .5, .5]); c.T.v(...E, 0, 1, 0, 0, 1, W); c.T.v(...D, 0, 1, 0, L / 4, 1, W); c.T.v(...B, 0, 1, 0, L / 4, 0, [.5, .5, .5]); c.T.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
     }
@@ -165,7 +168,7 @@ export class Rich {
     const food = ['bar', 'ristorante', 'dolci'].includes(name);
     if (!f.port && (food || r(9) < .35)) this.awning(c, g, a - .05, b + .05, hg, y0, TENDE[Math.floor(r(10) * 5)], r(11) < .5);
     if (f.port && q) { // targa appesa sotto l'arco, verso la strada
-      const A = this.arcs(f), k = Math.max(0, Math.min(A.n - 1, Math.floor(um / A.w))), used = f.arcs ??= new Set(); if (!used.has(k)) { used.add(k); const sw = Math.min(A.w * .46, 2, q.w * .84), sh = Math.min(.42, sw / q.w * .5), y = y0 + 3.32, x = (k + .5) * A.w; this.sbox(S, o, x, y - .03, -.27, sw + .08, sh + .06, .09, q); this.hang(S, o, q, x, y, -.27, sw, sh); for (const s of [-1, 1]) o.box(P, x + s * sw * .32, y + sh, -.27, .025, A.top - y - sh - (A.rise > 1 ? .18 : .05), .025, IRON); }
+      const A = this.arcs(f), k = Math.max(0, Math.min(A.n - 1, Math.floor(um / A.w))), used = f.arcs ??= new Set(); if (!used.has(k)) { used.add(k); const sw = Math.min(A.w * .46, 2, q.w * .84), sh = Math.min(.42, sw / q.w * .5), y = Math.max(y0 + 3.32, Math.min(y0 + 4.3, A.top - A.rise - .5)), x = (k + .5) * A.w, tall = A.top - y - sh > 1.2; this.sbox(S, o, x, y - .03, -.27, sw + .08, sh + .06, .09, q); this.hang(S, o, q, x, y, -.27, sw, sh); if (tall) o.box(P, x, y + sh + .03, -.27, A.half * 2, .05, .05, IRON); else for (const s of [-1, 1]) o.box(P, x + s * sw * .32, y + sh, -.27, .025, A.top - y - sh - (A.rise > 1 ? .18 : .05), .025, IRON); }
     }
     // insegne a bandiera di farmacie, alberghi e locali
     const tag = { farmacia: 'x', hotel: 'HOTEL', bar: r(12) < .5 ? 'CAFFÈ' : 'BAR', ottica: 'OTTICA', dolci: 'GELATO', gioielli: 'ORO' }[name];
@@ -175,7 +178,7 @@ export class Rich {
     }
   }
   // stesse campate di arcade() in city.js
-  arcs(f) { const k = f.kind, n = Math.max(1, Math.round(f.L / (k === 'bugnato' ? 4.4 : k === 'colonne' ? 3.5 : 3.9))), w = f.L / n, pw = Math.min(k === 'colonne' ? .26 : k === 'bugnato' ? .55 : .42, w * .14), rise = k === 'bugnato' ? .7 : Math.min(w / 2 - pw, 1.55); return { n, w, rise, top: f.y - 1 }; }
+  arcs(f) { const G = f.b.g; if (G) { const n = Math.max(1, Math.round(f.L / G[2])), w = f.L / n, pier = G[3] === 'colonne' ? .3 : G[3] === 'pilastri' ? .5 : G[2] * .11, half = w / 2 - pier, rise = G[3] === 'pilastri' ? .01 : half; return { n, w, half, rise, top: f.y - .5 }; } const k = f.kind, n = Math.max(1, Math.round(f.L / (k === 'bugnato' ? 4.4 : k === 'colonne' ? 3.5 : 3.9))), w = f.L / n, pw = Math.min(k === 'colonne' ? .26 : k === 'bugnato' ? .55 : .42, w * .14), rise = k === 'bugnato' ? .7 : Math.min(w / 2 - pw, 1.55); return { n, w, half: w / 2 - pw, rise, top: f.y - 1 }; }
   awning({ P }, g, a, b, y, y0, col, striped) {
     const n = Math.max(3, Math.round((b - a) / .5)), D = 1.25, h = .62, v = .24; for (let k = 0; k < n; k++) { const x0 = a + (b - a) * k / n, x1 = a + (b - a) * (k + 1) / n, c = striped && k % 2 ? rgb('#f1e9d8') : col; P.quad(g.p(x0, y - h, D), g.p(x1, y - h, D), g.p(x1, y, .3), g.p(x0, y, .3), 0, 0, .1, .1, c); P.quad(g.p(x1, y - h, D), g.p(x0, y - h, D), g.p(x0, y, .3), g.p(x1, y, .3), 0, 0, .1, .1, mul(c, .5)); P.quad(g.p(x0, y - h - v, D), g.p(x1, y - h - v, D), g.p(x1, y - h, D), g.p(x0, y - h, D), 0, 0, .1, .1, c); P.quad(g.p(x1, y - h - v, D), g.p(x0, y - h - v, D), g.p(x0, y - h, D), g.p(x1, y - h, D), 0, 0, .1, .1, mul(c, .6)); }
     for (const x of [a + .05, b - .05]) { const A = g.p(x, y - h, D - .03), B = g.p(x, y - h - .1, .3), C = [0, .04, 0]; P.quad(B, A, A.map((v, i) => v + C[i]), B.map((v, i) => v + C[i]), 0, 0, .1, .1, IRON); P.quad(A, B, B.map((v, i) => v + C[i]), A.map((v, i) => v + C[i]), 0, 0, .1, .1, IRON); }
@@ -192,7 +195,7 @@ export class Rich {
 
   // targhe stradali in marmo agli angoli
   plaques() {
-    const S = this.S, tx = [S.street('VIA\nDELL’INDIPENDENZA'), S.street('VIA UGO BASSI')]; for (const side of [-1, 1]) { const l = this.fronts.filter(f => f.face > .85 && Math.sign(f.lat) === side && f.L > 6 && f.b.h > 90).sort((a, b) => a.s - b.s); let end = -99; for (const f of l) { const s0 = f.s - f.L / 2; if (s0 - end > 4 && (s0 < 2880 || s0 > 2960)) { const o = new Face(f.a, [f.a[0] + f.dx * f.L, f.a[1] + f.dn * f.L]), u = side > 0 ? f.L - 1.05 : 1.05; o.box(this.chunk(f.s).P, u, f.y + .27, .06, 1.56, .62, .07, mul(STONE, 1.1)); this.face(this.chunk(f.s).S, o, tx[s0 < 2900 ? 0 : 1], u, f.y + .3, .1, 1.5, .56); } end = Math.max(end, f.s + f.L / 2); } }
+    const S = this.S, tx = [S.street('VIA\nDELL’INDIPENDENZA'), S.street('VIA UGO BASSI')]; for (const side of [-1, 1]) { const l = this.fronts.filter(f => f.face > .85 && Math.sign(f.lat) === side && f.L > 6 && f.b.h > 90 && !f.b.sp && f.y - f.y0 < 6).sort((a, b) => a.s - b.s); let end = -99; for (const f of l) { const s0 = f.s - f.L / 2; if (s0 - end > 4 && (s0 < 2880 || s0 > 2960)) { const o = new Face(f.a, [f.a[0] + f.dx * f.L, f.a[1] + f.dn * f.L]), u = side > 0 ? f.L - 1.05 : 1.05; o.box(this.chunk(f.s).P, u, f.y + .27, .06, 1.56, .62, .07, mul(STONE, 1.1)); this.face(this.chunk(f.s).S, o, tx[s0 < 2900 ? 0 : 1], u, f.y + .3, .1, 1.5, .56); } end = Math.max(end, f.s + f.L / 2); } }
   }
   // attorno ai tavolini di life.js: pedana, fioriere con paravento, lavagna del menù
   dehors({ f, u, k, done }) {

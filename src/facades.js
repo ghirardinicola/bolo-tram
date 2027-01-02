@@ -1,15 +1,13 @@
 // Prospetti di via dell'Indipendenza: dove c'è una foto libera la facciata è la foto, con portici e colonne in rilievo;
-// Majestic e Maccaferri restano ricostruiti da descrizioni scritte, con proporzioni stimate.
+// Maccaferri resta ricostruito da descrizioni scritte, con proporzioni stimate.
 import * as THREE from 'three';
 import { rgb } from './geo.js';
 import { Face } from './landmarks.js';
 import { arcade } from './city.js';
-import { label } from './textures.js';
 
 const SAND = rgb('#dccaa6'), COTTO = rgb('#c98562'), IRON = rgb('#2c302e'), GLASS = rgb('#56666c');
 const extra = []; // insegne e fregi: piccole mesh con texture propria
 export const facadeMeshes = extra;
-const plane = (f, u, y, d, w, h, tx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, roughness: .85 })), q = f.p(u, y, d); m.position.set(...q); m.rotation.y = Math.atan2(f.N[0], f.N[2]); m.receiveShadow = true; extra.push(m); };
 const onStreet = (f, route, max = 18) => { const m = f.p(f.L / 2, 0), l = route.locate(m[0], -m[2]), r = route.heading(l.s); return Math.abs(l.lat) < max && Math.abs(Math.cos(r - f.r)) > .9; };
 
 function figure(P, f, u, y, h, c, { wings = false, lean = 0 } = {}) {
@@ -27,7 +25,7 @@ const STONE = rgb('#cdbb98'), DIM = [.42, .36, .3];
 export async function loadFacades(meta) {
   META = meta; const L = new THREE.TextureLoader();
   await Promise.all([...Object.keys(meta), 'statue'].map(async k => {
-    const t = await L.loadAsync(`facades/${k}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping;
+    const t = await L.loadAsync(`facades/${k}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; if (k === 'mattoni') t.wrapT = THREE.RepeatWrapping;
     const cut = k === 'statue' || k === 'benedetto' || meta[k].holes.length > 0; mats[k] = new THREE.MeshStandardMaterial({ map: t, roughness: .92, alphaTest: cut ? .5 : 0, side: k === 'statue' ? THREE.DoubleSide : THREE.FrontSide });
   }));
 }
@@ -49,6 +47,27 @@ function inside(B, f, top, depth, col, open = []) {
   for (const u of [0, f.L]) P.quad(...(u ? [f.p(u, 0, 0), f.p(u, 0, -depth), f.p(u, top, -depth), f.p(u, top, 0)] : [f.p(u, 0, -depth), f.p(u, 0, 0), f.p(u, top, 0), f.p(u, top, -depth)]), 0, 0, 1, 1, col);
 }
 const eave = (P, f, y, d, col = rgb('#5a4336')) => { f.box(P, f.L / 2, y, d / 2 - .1, f.L + d * .6, .22, d + .2, col); P.quad(f.p(-.2, y, 0), f.p(f.L + .2, y, 0), f.p(f.L + .2, y, d), f.p(-.2, y, d), 0, 0, 1, 1, col.map(v => v * .6), [0, -1, 0]); };
+
+// Campate fotografiche ripetute sui piani sopra il portico: kind può essere un elenco di tratti [texture, da, a] in frazioni della lunghezza
+export const tiled = k => META[Array.isArray(k) ? k[0][0] : k]?.n !== undefined;
+export const topped = k => !!META[Array.isArray(k) ? k[0][0] : k]?.top;
+export function tileFront(kind, a, b, y0, y1) {
+  const f = new Face(a, b); let bays = 0;
+  for (const [k, s, e] of Array.isArray(kind) ? kind : [[kind, 0, 1]]) {
+    const m = META[k], L = f.L * (e - s), pitch = m.w / m.n, n = Math.max(1, Math.round(L / pitch)); bays += n; photo(f, k, f.L * s, f.L * e, y0, y1, .02, n / m.n);
+  }
+  return bays;
+}
+// Palazzo d'Accursio su via Ugo Bassi: muro di mattoni con i beccatelli, niente portico; at è il punto della Fontana Vecchia
+export function accursio(B, a, b, H, y0, at) {
+  const f = new Face(a, b), P = B.plain, L = f.L, h = 8.7, W = META.accursio.w, M = META.mattoni.w, u = at ? (at[0] - a[0]) * f.dx + (at[1] - a[1]) * f.dn : -1, wall = (u0, u1) => u1 - u0 > .3 && photo(f, 'accursio', u0, u1, y0, y0 + h, .02, (u1 - u0) / W), brick = rgb('#8a6650'), dark = rgb('#2b2624'), red = rgb('#74362e');
+  if (u > 6 && u < L - 6) { wall(0, u - 5); wall(u + 5, L); photo(f, 'fontana', u - 5, u + 5, y0, y0 + h, .03); f.box(P, u, y0, .55, 8.4, .5, 1.1, rgb('#9c8f78')); f.box(P, u, y0 + .5, .6, 8.7, .22, 1.3, rgb('#b3a68c')); } else wall(0, L);
+  const t = photo(f, 'mattoni', 0, L, y0 + h, H, .05, L / M); { const q = t.geometry.attributes.uv, v = (H - y0 - h) / 5.4; for (let i = 0; i < 4; i++) q.setY(i, q.getY(i) * v); }
+  f.box(P, L / 2, y0, .1, L, .9, .25, brick); eave(P, f, H - .2, .8);
+  const n = Math.max(1, Math.round(L / 6.2)); for (let k = 0; k < n; k++) { const c = (k + .5) * L / n; for (let y = y0 + h + 1.3; y < H - 2; y += 4) { f.rect(P, c - .5, y, c + .5, y + 1.7, .08, k % 3 ? red : dark); f.box(P, c, y - .15, .1, 1.3, .15, .2, brick); }
+    if (Math.abs(c - u) > 7 && k % 2) { f.rect(P, c - .65, y0 + 2.6, c + .65, y0 + 5.4, .04, dark); for (let g = -2; g <= 2; g++) f.box(P, c + g * .26, y0 + 2.6, .08, .05, 2.8, .05, IRON); for (let y = 3.1; y < 5.3; y += .55) f.box(P, c, y0 + y, .08, 1.3, .05, .05, IRON); } }
+  if (L > 25) { const c = u + 12 < L - 3 ? u + 10.5 : L * .3; f.rect(P, c - 1.9, y0, c + 1.9, y0 + 5.9, .04, rgb('#a5644a')); f.rect(P, c - 1.3, y0, c + 1.3, y0 + 5.2, .07, rgb('#4a2c22')); } // portone
+}
 
 // Prospetto intero, sostituisce portico e piani superiori. Restituisce true se ha disegnato il lato.
 export function frontOf(kind, B, a, b, H, route, y0 = 0) {
@@ -92,7 +111,9 @@ export function terrace(P, f, H) { const c = rgb('#cbb994'); f.box(P, f.L / 2, H
 export function upperFront(kind, scene, B, a, b, y0, y1, route) {
   const f = new Face(a, b), P = B.plain, L = f.L, m = L / 2; if (L < 10) return;
   if (!onStreet(f, route)) return;
-  if (kind === 'majestic') { plane(f, m, y0 + .35, .16, 9, .62, label('GRAND HOTEL MAJESTIC', { bg: '#2c2420', fg: '#e8cf93', w: 1024, h: 72, font: '600 50px "Times New Roman",serif' })); for (let k = -2; k <= 2; k++) { const q = f.p(m + k * 3.2, 0, .5); P.box(q[0], y0 + .75, -q[2], 2.2, .14, .9, f.r, SAND); for (let r = -4; r <= 4; r++) { const z = f.p(m + k * 3.2 + r * .25, 0, .9); P.box(z[0], y0 + .9, -z[2], .04, .8, .04, 0, IRON); } f.box(P, m + k * 3.2, y0 + 1.66, .9, 2.2, .06, .07, IRON); } }
+  if (kind === 'majestic') { // i due balconi di pietra sui portoni
+    for (const k of [.3, .71]) { f.box(P, L * k, y0 + .1, .6, 4.6, .3, 1.2, SAND); f.box(P, L * k, y0 + 1.15, 1.1, 4.7, .16, .22, SAND); for (let r = -10; r <= 10; r++) f.box(P, L * k + r * .22, y0 + .4, 1.1, .1, .75, .1, SAND); for (const e of [-2.1, 2.1]) f.box(P, L * k + e, y0 - .7, .35, .35, .8, .7, SAND); }
+  }
   if (kind === 'maccaferri') { // eclettico di Muggia: lesene, cartiglio sul portone, coronamento
     const n = Math.max(3, Math.round(L / 7)); for (let k = 0; k <= n; k++) f.box(P, Math.max(.5, Math.min(L - .5, k * L / n)), y0, .12, .8, y1 - y0, .28, SAND);
     f.box(P, m, y0 - .9, .35, 3, 1.9, .5, SAND); f.arch(P, m, y0 - .7, 1.5, 1.5, .64, COTTO); f.box(P, m, y1, .2, 8, 2, .8, SAND); f.shape(P, [[m - 4.3, y1 + 2], [m + 4.3, y1 + 2], [m, y1 + 3.5]], .62, SAND);
