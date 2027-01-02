@@ -194,6 +194,11 @@ function roof() {
 const plain = () => { const p = new Pad(256, 256); p.rect(0, 0, 256, 256, '#fff', 255); p.noise(.14, 2); return p.texture(); };
 
 function paving(kind) {
+  if (kind === 'bolognini') { // cubetti di porfido posati ad archi contrastanti
+    const S = 1024, p = new Pad(S, S), d = S / 48, F = S / 4, R = F * .8; p.rect(0, 0, S, S, '#5a5450', 128);
+    for (let j = -16; j < 50; j++) for (let f = 0; f < 4; f++) for (let k = 0; k < 12; k++) { const x = (k + .5) / 12 * F - F / 2, a = Math.asin(x / R), y = j * d + R - Math.sqrt(R * R - x * x), q = rnd(k + f * 12, (j + 480) % 48), v = 104 + 36 * q, w = rnd(k + f * 12, (j + 480) % 48 + 60); p.c.save(); p.c.translate((f + .5) * F + x, y); p.c.rotate(a); p.c.fillStyle = w < .2 ? `rgb(${v * 1.12 | 0},${v * .92 | 0},${v * .84 | 0})` : `rgb(${v * 1.02 | 0},${v * .97 | 0},${v * .94 | 0})`; p.c.fillRect(-d * .46, -d * .43, d * .92, d * .86); p.c.restore(); }
+    return p.texture(16);
+  }
   const p = new Pad(512, 512);
   if (kind === 'road') { p.rect(0, 0, 512, 512, '#4b4b4c', 128); p.noise(.34, 1); for (let i = 0; i < 9; i++) p.shade(rnd(i) * 460, rnd(i, 1) * 460, 30 + rnd(i, 2) * 90, 20 + rnd(i, 3) * 60, .05); }
   if (kind === 'stone') { // basoli di granito posati in diagonale corta
