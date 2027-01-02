@@ -298,6 +298,7 @@ function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.set
 
 // ------------------------------------------------------------ comandi
 let closeMenu = () => { }, umarell = () => { };
+const PAROLA = 'cantiere'; // apre l'umarell, in minuscolo
 function bind() {
   const manual = () => { if (G?.auto) { G.auto = false; $('auto').setAttribute('aria-pressed', false); message('Ora guidi tu', 1.5); } };
   const L = $('lev'), drag = e => { const b = L.querySelector('.slot').getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)); manual(); setNotch(Math.round(NOTCH_MAX - f * (NOTCH_MAX - NOTCH_MIN))); };
@@ -314,7 +315,12 @@ function bind() {
   $('drive').onclick = () => go(false); $('sit').onclick = () => go(true, true); $('off').onclick = $('again').onclick = async () => { if (busy) return; closeMenu(); await curtain(() => { nowText(); fetchWeather(); $('hud').hidden = true; if (mode === 'umarell') { uma().stop(); $('dice').hidden = true; $('hud').classList.remove('umarell'); world.other.visible = true; } mode = 'title'; G = null; world.cab.g.visible = false; world.tram.visible = false; $('end').hidden = true; sound.update(0, 0, 0); }, true); $('start').hidden = false; };
   umarell = () => { // l'umarell non ha comandi: solo il Menu
     if (busy) return; sound.start(); $('start').hidden = true; return curtain(() => { if (time === 'ora') setTime(time); G = null; otherS = null; mode = 'umarell'; look = { x: 0, y: 0 }; both = false; $('end').hidden = true; $('hud').hidden = false; $('hud').classList.add('umarell'); $('poi').classList.remove('on'); $('desk').hidden = true; $('seats').hidden = true; closeMenu(); world.cab.g.visible = false; world.tram.inside(false); world.tram.visible = true; world.tram.doors(0); uma().start(); resize(); });
-  }; $('uma').onclick = umarell;
+  };
+  // L'umarell si apre con una parola chiave, chiesta una volta sola per telefono. È un gioco, non una protezione: chi legge il codice la trova.
+  const KEY = 'umarell', known = () => { try { return localStorage.getItem(KEY) === PAROLA; } catch { return false; } };
+  const ask = () => { if (busy) return; if (known()) return umarell(); $('chiave').value = ''; $('sbagliata').textContent = ''; $('parola').hidden = false; $('chiave').focus(); }, leave = () => { $('parola').hidden = true; };
+  $('uma').onclick = ask; $('lascia').onclick = leave; $('parola').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') leave(); }; $('parola').onkeyup = e => e.stopPropagation();
+  $('parola').onsubmit = e => { e.preventDefault(); if ($('chiave').value.trim().toLowerCase() !== PAROLA) { $('sbagliata').textContent = T('Mo no! Riprova.'); $('chiave').select(); return; } try { localStorage.setItem(KEY, PAROLA); } catch { } $('chiave').blur(); leave(); umarell(); };
   sipario.buttons([$('drive'), $('sit'), $('uma')]);
   $('apri').onclick = async () => { if (busy) return; busy = true; sound.start(); sound.bell(); $('apri').hidden = true; await sipario.slide(1, 1.1); $('palco').hidden = false; busy = false; };
   $('look').onclick = () => { $('end').hidden = true; if (flyT > 50) flyT = 9; };
@@ -350,7 +356,7 @@ async function boot() {
   world.rich = new Rich({ root: scene, scene: core, renderer, route, back, M, ground: gr.mats, fronts: [...city.fronts, ...city.sides], shops: data.furniture.shops, life: world.life, sun: sunL, low, old: new Set(signMeshes.filter(m => { const s = route.locate(m.position.x, -m.position.z).s; return s > FROM && s < TO; })) });
   const wish = saved() ?? (matchMedia('(pointer:coarse)').matches ? 'no' : 'si'); if (wish === 'si') await world.rich.set(true).catch(e => console.warn('dettagli', e)); richLabel();
   world.rain = new Rain(scene, low); world.ground = gr.mats; setTime(time); bind(); nowText(); fetchWeather(); resize(); sipario.ready = true;
-  if (new URLSearchParams(location.search).has('umarell')) umarell();
+  if (new URLSearchParams(location.search).has('umarell')) $('uma').click();
   window.boloTram = { umarell, look(x, y) { look = { x, y }; }, world, scene, camera, renderer, step, get G() { return G; }, set view(v) { view = v; }, set both(v) { both = v; }, set paused(v) { paused = v; }, set fixed(v) { fixed = v; }, set mode(v) { mode = v; }, set flyT(v) { flyT = v; }, setTime, set sky(v) { sky = v; setTime(time); }, set wx(v) { wx = v; setTime(time); nowText(); }, sunAt, nowLight, side, ring, simulate, resize, setRatio(r) { ratio = r; resize(); } };
   if (!new URLSearchParams(location.search).has('test')) requestAnimationFrame(frame);
 }

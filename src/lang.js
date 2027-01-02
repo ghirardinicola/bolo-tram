@@ -79,6 +79,7 @@ const EN = {
   'Il ponte della via Emilia sul Reno. Riccardo Bacchelli ci ha ambientato Il diavolo al Pontelungo.': 'The Via Emilia bridge over the Reno. Riccardo Bacchelli set his novel Il diavolo al Pontelungo here.',
   'A sinistra. La fabbrica è a Borgo Panigale dal 1935. Dopo la guerra arrivarono i motori, a partire dal Cucciolo.': 'On the left. The factory has been in Borgo Panigale since 1935. Engines came after the war, starting with the Cucciolo.',
   // gli umarell in piazza
+  'Parola chiave dell’umarell': 'The umarell’s password', 'Indietro': 'Back', 'Entra': 'Enter', 'Mo no! Riprova.': 'Nope! Try again.',
   'A Bologna i tram c’erano già!': 'Bologna had trams before!',
   'Ma sì! Nel 1880, con i cavalli.': 'Of course! In 1880, pulled by horses.',
   'Andavano dalla stazione al Nettuno. Proprio qui!': 'They ran from the station to Neptune. Right here!',

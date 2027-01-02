@@ -39,6 +39,13 @@
   </div>
 </section>
 
+<form id="parola" hidden autocomplete="off">
+  <label for="chiave">Parola chiave dell’umarell</label>
+  <input id="chiave" type="text" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+  <p id="sbagliata" role="alert"></p>
+  <div><button type="button" id="lascia">Indietro</button><button class="main">Entra</button></div>
+</form>
+
 <div id="hud" hidden>
   <div id="sidebox" hidden><span id="sidelab"></span></div>
   <div id="top"><div id="line" role="status"><strong id="next"></strong><b id="time" role="timer" hidden></b><b id="dist"></b><i id="bar"></i></div><button id="menub" aria-expanded="false" aria-controls="menu">Menu</button></div>
