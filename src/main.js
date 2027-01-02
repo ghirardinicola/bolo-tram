@@ -298,7 +298,7 @@ function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.set
 
 // ------------------------------------------------------------ comandi
 let closeMenu = () => { }, umarell = () => { };
-const PAROLA = 'cantiere'; // apre l'umarell, in minuscolo
+const PAROLA = 'lavor'; // apre l'umarell, in minuscolo
 function bind() {
   const manual = () => { if (G?.auto) { G.auto = false; $('auto').setAttribute('aria-pressed', false); message('Ora guidi tu', 1.5); } };
   const L = $('lev'), drag = e => { const b = L.querySelector('.slot').getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)); manual(); setNotch(Math.round(NOTCH_MAX - f * (NOTCH_MAX - NOTCH_MIN))); };
