@@ -13,8 +13,8 @@ const EN = {
   // comandi
   'Vista dalla cabina del tram': 'View from the tram cab', 'Cambia vista': 'Change view', 'Guida automatica': 'Autopilot', 'Togli l’audio': 'Turn sound off', 'Accendi l’audio': 'Turn sound on',
   'Insegne e vetrine': 'Signs and shop windows', 'Togli insegne e vetrine': 'Hide signs and shop windows', 'Mostra insegne e vetrine': 'Show signs and shop windows', 'Preparo…': 'Loading…', 'Esci': 'Exit', 'Riprendi': 'Resume',
-  'Sinistra': 'Left', 'Davanti': 'Front', 'Destra': 'Right', 'Campana': 'Bell', 'Apri porte': 'Open doors', 'Chiudi porte': 'Close doors', 'Marcia': 'Power', 'Freno': 'Brake', 'Leva: su marcia, giù freno': 'Lever: up for power, down for brake',
-  'Vista: {0}': 'View: {0}', 'cabina': 'cab', 'cabina e lato': 'cab and side', 'finestrino': 'window', 'inseguimento': 'chase', 'dall’alto': 'from above',
+  'Sinistra': 'Left', 'Da fuori': 'Outside', 'Dall’alto': 'Above', 'Destra': 'Right', 'Campana': 'Bell', 'Apri porte': 'Open doors', 'Chiudi porte': 'Close doors', 'Marcia': 'Power', 'Freno': 'Brake', 'Leva: su marcia, giù freno': 'Lever: up for power, down for brake',
+  'Vista: {0}': 'View: {0}', 'cabina': 'cab', 'cabina e lato': 'cab and side', 'finestrino': 'window',
   'Porte, lato sinistro': 'Doors, left side', 'Porte, lato destro': 'Doors, right side', 'Finestrino, lato sinistro': 'Window, left side', 'Finestrino, lato destro': 'Window, right side',
   // avvisi
   'Goditi la città': 'Enjoy the city', 'Il tram parte da solo: goditi la città': 'The tram drives itself: enjoy the city', 'Alza la leva per partire': 'Push the lever up to start', 'Chiudi le porte per partire': 'Close the doors to start',
