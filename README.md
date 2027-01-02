@@ -1,5 +1,11 @@
 # BoloTram
 
+**Si gioca qui: https://ghirardinicola.github.io/bolo-tram/** (gratis, nel browser)
+
+<a href="https://ghirardinicola.github.io/bolo-tram/"><img src="qr/cartolina.png" width="360" alt="Cartolina di BoloTram con le Due Torri, il tram e il QR che apre il gioco"></a>
+
+Per farlo provare a qualcuno basta mostrare la [cartolina con il QR](https://ghirardinicola.github.io/bolo-tram/qr/cartolina.png).
+
 Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida lungo via dell'Indipendenza e via Ugo Bassi,
 passando davanti al Nettuno, e al capolinea si torna indietro sull'altro binario, in un giro senza fine.
 
