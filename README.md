@@ -99,9 +99,10 @@ Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie d
 ## L'umarell
 
 Il terzo personaggio sta fermo in piazza del Nettuno, fra la fontana e i binari, con quattro amici pensionati alle transenne. Non guida:
-guarda passare i tram dai due lati e ascolta i commenti in bolognese, con sopra una versione facile da leggere, in italiano alla bolognese; in inglese, il bolognese e la traduzione. Trascinando ci si
+guarda passare i tram dai due lati e ascolta i commenti in italiano alla bolognese o in inglese; un pulsante passa al dialetto e torna indietro. Trascinando ci si
 volta fino al Nettuno, un tocco manda avanti il discorso. Codice in `src/umarell.js`; per aprirlo direttamente, `?umarell`.
-Si apre con una parola chiave, `PAROLA` in `src/main.js`, chiesta una volta sola per telefono.
+Si apre con una parola chiave, `PAROLA` in `src/main.js`, chiesta una volta sola per telefono. La riceve in premio chi arriva
+alla fermata Ugo Bassi, guidando o da passeggero, e da quel momento l'umarell è sbloccato.
 
 - **Fatti veri**: servizio a cavalli dal 2 ottobre 1880, dalla stazione a piazza del Nettuno; servizio elettrico dall'11 febbraio 1904, con
   vetture verdi; ultima corsa il 3 novembre 1963, linea 13 per San Ruffillo, con il sindaco Dozza; binari in parte tolti e in parte
