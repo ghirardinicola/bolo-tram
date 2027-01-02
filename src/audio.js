@@ -11,10 +11,10 @@ export class Sound {
   }
   set muted(m) { this.m = m; if (this.out) this.out.gain.value = m ? 0 : .7; if (m) window.speechSynthesis?.cancel(); }
   get muted() { return !!this.m; }
-  update(v, a, curve) {
+  update(v, a, curve, near = 1) { // near: 1 a bordo, meno per un tram che passa lontano
     if (!this.c) return; const t = this.c.currentTime, L = Math.min(1, Math.abs(a) / 1.1);
-    for (const m of this.mot) { m.o.frequency.setTargetAtTime((45 + v * 31) * m.k, t, .05); m.g.gain.setTargetAtTime(v > .05 ? m.w * (.25 + L) * Math.min(1, v / 1.5) : 0, t, .08); }
-    this.roll.g.gain.setTargetAtTime(Math.min(.34, v * .024), t, .1); this.roll.b.frequency.setTargetAtTime(120 + v * 26, t, .1); this.hiss.g.gain.setTargetAtTime(Math.min(.05, curve * v * .16), t, .15);
+    for (const m of this.mot) { m.o.frequency.setTargetAtTime((45 + v * 31) * m.k, t, .05); m.g.gain.setTargetAtTime(v > .05 ? m.w * (.25 + L) * Math.min(1, v / 1.5) * near : 0, t, .08); }
+    this.roll.g.gain.setTargetAtTime(Math.min(.34, v * .024) * near, t, .1); this.roll.b.frequency.setTargetAtTime(120 + v * 26, t, .1); this.hiss.g.gain.setTargetAtTime(Math.min(.05, curve * v * .16), t, .15);
   }
   set raining(v) { this.wet = v; this.rain?.g.gain.setTargetAtTime(v ? .03 : 0, this.c.currentTime, .4); }
   tone(f, t0, len, vol, type = 'sine') { const c = this.c; if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g).connect(this.out); o.start(t); o.stop(t + len); }

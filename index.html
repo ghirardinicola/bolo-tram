@@ -18,7 +18,7 @@
   <h1 class="solo">BoloTram</h1>
   <button id="apri" aria-label="Tocca per aprire il sipario"></button>
   <div id="palco" hidden>
-    <button id="drive" class="pers" aria-label="Autista: guida il tram"></button><button id="sit" class="pers" aria-label="Passeggero, in sviluppo: sali e guarda la città"></button><button id="uma" class="pers" aria-disabled="true" aria-label="Umarell: non ancora disponibile"></button>
+    <button id="drive" class="pers" aria-label="Autista: guida il tram"></button><button id="sit" class="pers" aria-label="Passeggero, in sviluppo: sali e guarda la città"></button><button id="uma" class="pers" aria-label="Umarell: guarda passare i tram"></button>
     <div id="foot">
     <details id="tratta" hidden><summary>Percorso</summary>
     <fieldset id="from" class="linea"><legend>Partenza</legend>
@@ -39,10 +39,18 @@
   </div>
 </section>
 
+<form id="parola" hidden autocomplete="off">
+  <label for="chiave">Parola chiave dell’umarell</label>
+  <input id="chiave" type="text" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+  <p id="sbagliata" role="alert"></p>
+  <div><button type="button" id="lascia">Indietro</button><button class="main">Entra</button></div>
+</form>
+
 <div id="hud" hidden>
   <div id="sidebox" hidden><span id="sidelab"></span></div>
   <div id="top"><div id="line" role="status"><strong id="next"></strong><b id="time" role="timer" hidden></b><b id="dist"></b><i id="bar"></i></div><button id="menub" aria-expanded="false" aria-controls="menu">Menu</button></div>
   <div id="poi" role="status"></div>
+  <div id="dice" role="status" hidden><b id="dialetto" lang="egl"></b><span id="traduce"></span></div>
   <div id="menu" hidden><button id="cam">Cambia vista</button><button id="auto">Guida automatica</button><button id="mute">Togli l’audio</button><button id="rich">Insegne e vetrine</button><button id="lingua" lang="en">English</button><button id="off">Esci</button><button id="resume" class="main">Riprendi</button></div>
   <div id="seats" hidden><button data-seat="sx">Sinistra</button><button data-seat="dx">Destra</button><button data-seat="fuori">Da fuori</button><button data-seat="alto">Dall’alto</button></div>
   <div id="desk">

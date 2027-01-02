@@ -3,7 +3,7 @@
 Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida lungo via dell'Indipendenza e via Ugo Bassi,
 passando davanti al Nettuno, e al capolinea si torna indietro sull'altro binario, in un giro senza fine.
 
-Il gioco si apre su un sipario: si sceglie fra autista e passeggero. L'umarell arriverà.
+Il gioco si apre su un sipario: si sceglie fra autista, passeggero e umarell.
 
 Il resto della Linea Rossa, da Fiera Michelino a Emilio Lepido (12 km e 24 fermate), è nel codice ma non nel gioco pubblico:
 si apre aggiungendo `?linea` all'indirizzo.
@@ -94,11 +94,32 @@ insegne, vetrine, portoni, numeri civici, menù e pavimento dei portici sono inv
 Tavolini, vasi, tende e bandiere sono inventati; i tavolini stanno davanti a bar e locali che esistono.
 Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
 
+## L'umarell
+
+Il terzo personaggio sta fermo in piazza del Nettuno, fra la fontana e i binari, con quattro amici pensionati alle transenne. Non guida:
+guarda passare i tram dai due lati e ascolta i commenti in bolognese, con sopra una versione facile da leggere, in italiano alla bolognese; in inglese, il bolognese e la traduzione. Trascinando ci si
+volta fino al Nettuno, un tocco manda avanti il discorso. Codice in `src/umarell.js`; per aprirlo direttamente, `?umarell`.
+Si apre con una parola chiave, `PAROLA` in `src/main.js`, chiesta una volta sola per telefono.
+
+- **Fatti veri**: servizio a cavalli dal 2 ottobre 1880, dalla stazione a piazza del Nettuno; servizio elettrico dall'11 febbraio 1904, con
+  vetture verdi; ultima corsa il 3 novembre 1963, linea 13 per San Ruffillo, con il sindaco Dozza; binari in parte tolti e in parte
+  coperti d'asfalto. Fonti: [Biblioteca Salaborsa](https://www.bibliotecasalaborsa.it/bolognaonline/events/lultimo_tram),
+  [il Resto del Carlino](https://www.ilrestodelcarlino.it/bologna/cronaca/2013/11/05/977008-addio-tram-50-anni-fa.shtml),
+  [Wikipedia](https://it.wikipedia.org/wiki/Rete_tranviaria_di_Bologna_(1880-1963)).
+- **Via Indipendenza**: completata nel 1888 ([Wikipedia](https://it.wikipedia.org/wiki/Via_Indipendenza)); tram dalla stazione fino al
+  1955-56; zona a traffico limitato dal 1985, dopo il referendum del 1984; primo fine settimana di T-Days il 17 e 18 settembre 2011
+  ([il Fatto Quotidiano](https://www.ilfattoquotidiano.it/2011/09/17/successo-t-days-a-bologna-il-centro-torna-senzauto-come-25-anni-fa-photogallery/158160/)).
+  L'umarell che ricorda il 1888 mente, e gli altri glielo dicono.
+- **Dialetto**: frasi scritte per il gioco, con grafia e parole prese dai testi del [Sito Bolognese](https://www.bulgnais.com/). Riviste
+  il 2 gennaio 2027.
+- **Inventati**: gli umarell, i loro ricordi e le transenne.
+
 ## Struttura
 
 - `src/main.js` ciclo di gioco, camera, comandi · `src/punti.js` tempi fra le fermate e punteggio
 - `src/tram.js` modello del tram, posto di guida, dinamica di marcia
 - `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi dalle foto · `src/landmarks.js` monumenti · `src/stops.js` fermate e fioriere · `src/street.js` alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
+- `src/umarell.js` la vista dell'umarell: figure, battute, passaggio dei tram
 - `src/rich.js` dettagli della strada, che si possono spegnere · `src/richtex.js` i loro disegni
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
 - `facades/` facciate dalle foto · `data/` dati già pronti · `tools/` script Python che li rigenerano
