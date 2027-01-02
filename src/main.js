@@ -10,6 +10,7 @@ import { People } from './people.js';
 import { Line, buildOver } from './line.js';
 import { Rich, FROM, TO } from './rich.js';
 import { T, lang, setLang, page } from './lang.js';
+import { Sipario } from './sipario.js';
 import { TramBody, Cab, Motion, LENGTH, NOTCH_MIN, NOTCH_MAX } from './tram.js';
 import { Sound } from './audio.js';
 import { Umarell } from './umarell.js';
@@ -21,7 +22,7 @@ const HALF = LENGTH / 2;
 const tick = () => new Promise(r => setTimeout(r, 0));
 async function loadAll() {
   const names = ['route', 'linea', 'buildings', 'far', 'ground', 'furniture', 'facades'], o = {}; let n = 0;
-  await Promise.all(names.map(async k => { const r = await fetch(`data/${k}.json`); if (!r.ok) throw new Error(k); o[k] = await r.json(); $('load').value = 5 + ++n * 6; }));
+  await Promise.all(names.map(async k => { const r = await fetch(`data/${k}.json`); if (!r.ok) throw new Error(k); o[k] = await r.json(); sipario.load = 5 + ++n * 6; }));
   o.route = o.route[0]; o.linea = o.linea[0]; await loadFacades(o.facades[0]); o.furniture = Object.fromEntries(o.furniture.map(f => [f.k, f.v])); return o;
 }
 
@@ -67,7 +68,7 @@ async function fetchWeather() { // due servizi, e qualche nuovo tentativo se la 
 }
 function nowText() { const h = new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }), site = /github\.io$|^localhost$/.test(location.hostname); $('now').textContent = T('A Bologna ora: {0}', h) + (wx ? `, ${wx.temp}°, ${T(wx.name)}.` : T(asking ? '. Leggo il meteo…' : site ? '. Meteo reale non disponibile.' : '. Il meteo reale funziona solo sul sito pubblico.')); }
 let world, time = 'ora'; // Il gioco pubblico si limita a via dell'Indipendenza e via Ugo Bassi; con ?linea nell'indirizzo torna tutta la Linea Rossa
-const WHOLE = new URLSearchParams(location.search).has('linea'), UGO = 3200; for (const e of document.querySelectorAll(WHOLE ? '.due' : '.linea')) e.remove(); if (WHOLE) { $('to').hidden = false; document.querySelector('[name=to][value=nettuno]').checked = true; } page();
+const WHOLE = new URLSearchParams(location.search).has('linea'), UGO = 3200; for (const e of document.querySelectorAll(WHOLE ? '.due' : '.linea')) e.remove(); if (WHOLE) { $('to').hidden = $('tratta').hidden = false; document.querySelector('[name=to][value=nettuno]').checked = true; } page();
 const picked = n => document.querySelector(`[name=${n}]:checked`)?.value || 'indipendenza';
 function setTime(k) {
   time = k; const t = weather(k === 'ora' ? nowLight() : TIMES[k]), wet = t.kind === 'pioggia', a = t.az * Math.PI / 180, e = t.el * Math.PI / 180, d = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e)), u = world.sky.u;
@@ -115,20 +116,26 @@ const VIEWS = ['cabina', 'cabina e lato', 'finestrino']; let both = false;
 
 // velocità del progetto di fattibilità della Linea Rossa (B381-SF-ESE-RD001B, tabella C): 20 km/h in centro, 30 a San Felice
 // e nel centro di Borgo Panigale, 50 altrove. Le progressive del progetto partono da Emilio Lepido: qui sono riportate per distanza.
-function limits(route) { // limite di zona, ridotto nelle curve
-  const n = Math.ceil((route.length - route.start) / 5) + 1, L = new Array(n); const zone = s => s < 1630 ? 50 : s < 3990 ? 20 : s < 4600 ? 30 : s < 7580 ? 50 : s < 8950 ? 30 : 50;
-  for (let i = 0; i < n; i++) { const s = route.start + i * 5, k = route.curvature(s); L[i] = Math.min(zone(s), k > .004 ? Math.max(15, Math.round(Math.sqrt(.8 / k) * 3.6 / 5) * 5) : 99); }
+function limits(path, away = s => s) { // limite di zona, ridotto nelle curve; away porta la progressiva su quella dell'andata
+  const n = Math.ceil((path.length - path.start) / 5) + 1, L = new Array(n); const zone = s => s < 1630 ? 50 : s < 3990 ? 20 : s < 4600 ? 30 : s < 7580 ? 50 : s < 8950 ? 30 : 50;
+  for (let i = 0; i < n; i++) { const s = path.start + i * 5, k = path.curvature(s); L[i] = Math.min(zone(away(s)), k > .004 ? Math.max(15, Math.round(Math.sqrt(.8 / k) * 3.6 / 5) * 5) : 99); }
   const o = L.slice(); for (let i = 0; i < n; i++) for (let j = -3; j <= 7; j++) if (L[i + j] !== undefined) o[i] = Math.min(o[i], L[i + j]); return o;
 }
-const limitAt = s => world.lim[Math.max(0, Math.min(world.lim.length - 1, Math.round((s - world.route.start) / 5)))];
+const limitAt = s => { const L = world.dir > 0 ? world.lim : world.limB; return L[Math.max(0, Math.min(L.length - 1, Math.round((s - world.path.start) / 5)))]; };
+// Al ritorno si viaggia sull'altro binario, che ha progressive sue e crescenti nel verso di marcia: città, passanti e auto
+// restano misurati sull'andata, e qui si passa dall'una all'altra.
+const onRoute = (s, path = world.path) => { if (path === world.route) return s; const p = world.back.at(s); return world.route.locate(p.e, p.n).s; };
+const onBack = s => { const p = world.route.at(s); return world.back.locate(p.e, p.n).s; };
+const mirror = t => world.dir > 0 ? t : t.replace(/\b(destra|sinistra|right|left)\b/g, w => ({ destra: 'sinistra', sinistra: 'destra', right: 'left', left: 'right' })[w]);
 
-function newGame(auto, ride = false) {
+function newGame(auto, ride = false, dir = 1) {
   // da via dell'Indipendenza si parte a porte chiuse, subito dopo la fermata della stazione
-  const from = picked('from'), short = from === 'indipendenza', far = picked('to') === 'lepido', bassi = picked('to') === 'bassi', real = world.real; world.far = far; world.bassi = bassi; const list = far ? [...real.slice(0, -1), { ...real[real.length - 1], end: true }] : bassi ? [...real.filter(s => s.s < UGO), { ...real.find(s => s.name === 'Ugo Bassi'), end: true }] : [...real.filter(s => s.s < world.piazza.s), world.piazza];
+  const from = picked('from'), short = from === 'indipendenza', far = picked('to') === 'lepido', bassi = picked('to') === 'bassi', real = world.real; world.far = far; world.bassi = bassi; world.dir = dir; world.path = dir > 0 ? world.route : world.back; otherS = null; const list = far ? [...real.slice(0, -1), { ...real[real.length - 1], end: true }] : bassi ? [...real.filter(s => s.s < UGO), { ...real.find(s => s.name === 'Ugo Bassi'), end: true }] : [...real.filter(s => s.s < world.piazza.s), world.piazza];
   world.stops = short ? [world.mouth, ...list.filter(s => s.s > world.mouth.s)] : list.slice(list.findIndex(s => s.name === { stalingrado: 'Stalingrado', fiera: 'Fiera Michelino', sanfelice: 'Porta San Felice' }[from])); world.end = world.stops[world.stops.length - 1].s + HALF;
+  if (dir < 0) { world.stops = world.returns; world.end = world.stops[world.stops.length - 1].s + HALF; }
   const stops = world.stops, front = stops[0].s + HALF; let t = 0; const due = stops.map((s, i) => { if (i) { let a = stops[i - 1].s; for (; a < s.s; a += 5) t += 5 / (limitAt(a + HALF) / 3.6 * .84); t += 19; } return Math.round(t); });
-  G = { ride, pois: POI.filter(p => ride || !p[3]), m: new Motion(front), from: front, i: short ? 1 : 0, t: 0, auto, open: !short, openT: 0, due, res: [], over: 0, hard: 0, poi: 0, said: -1, done: false, doorAnim: 1, bell: [], cross: null, nextCross: front + 45, };
-  G.m.locked = !short; for (const p of G.pois) if (p[0] < front + 2) G.poi++; setNotch(-4); $('auto').setAttribute('aria-pressed', auto); $('poi').classList.remove('on'); message(ride ? 'Goditi la città' : auto ? 'Il tram parte da solo: goditi la città' : short ? 'Alza la leva per partire' : 'Chiudi le porte per partire', 2.5); poi(G.pois[Math.max(0, G.poi - 1)]);
+  G = { ride, loop: short && bassi, pois: dir > 0 ? POI.filter(p => ride || !p[3]) : world.poiB, m: new Motion(front), from: front, i: short ? 1 : 0, t: 0, auto, open: !short, openT: 0, due, res: [], over: 0, hard: 0, poi: 0, said: -1, done: false, doorAnim: 1, bell: [], cross: null, nextCross: front + 45, };
+  G.m.locked = !short; for (const p of G.pois) if (p[0] < front + 2) G.poi++; setNotch(-4); $('auto').setAttribute('aria-pressed', auto); $('poi').classList.remove('on'); message(ride && dir < 0 ? 'Si torna indietro' : ride ? 'Goditi la città' : auto ? 'Il tram parte da solo: goditi la città' : short ? 'Alza la leva per partire' : 'Chiudi le porte per partire', 2.5); if (dir > 0) poi(G.pois[Math.max(0, G.poi - 1)]);
 }
 const next = () => world.stops[G.i + (G.open ? 1 : 0)] || world.stops[world.stops.length - 1];
 // Una leva sola, come sui tram veri: in su la marcia, al centro folle, in giù il freno fino all'emergenza.
@@ -139,19 +146,26 @@ function setNotch(n) {
   L.setAttribute('aria-valuenow', n); L.setAttribute('aria-valuetext', notchName(n));
 }
 // in alto c'è una riga sola: la prossima fermata, oppure per un paio di secondi un avviso
-let msgT = 0, poiT = 0; function message(t, s = 2) { $('next').textContent = T(t); $('line').classList.add('say'); msgT = Math.min(s, 2.5); } function poi(p) { if (!G?.ride) return; $('poi').replaceChildren(Object.assign(document.createElement('b'), { textContent: T(p[1]) }), T(p[2])); $('poi').classList.add('on'); poiT = 7; }
+let msgT = 0, poiT = 0; function message(t, s = 2) { $('next').textContent = T(t); $('line').classList.add('say'); msgT = Math.min(s, 2.5); } function poi(p) { if (!G?.ride) return; $('poi').replaceChildren(Object.assign(document.createElement('b'), { textContent: T(p[1]) }), mirror(T(p[2]))); $('poi').classList.add('on'); poiT = 7; }
 
 function toggleDoors() {
-  if (!G || G.done) return; if (G.open) { if (G.openT < 4) { message('I passeggeri stanno ancora salendo', 2); return; } G.open = false; G.m.locked = false; sound.doors(false); G.i++; const n = world.stops[G.i]; message(G.auto ? T('Prossima: {0}', n.name) : 'Porte chiuse, puoi partire', 2.5); setTimeout(() => sound.say(lang(), T('Prossima fermata:'), n.say), 1600); return; }
+  if (!G || G.done) return; if (G.open) { if (G.openT < 4) { message('I passeggeri stanno ancora salendo', 2); return; } G.open = false; sound.doors(false); if (world.stops[G.i].end) { turn(); return; } G.m.locked = false; G.i++; const n = world.stops[G.i]; message(G.auto ? T('Prossima: {0}', n.name) : 'Porte chiuse, puoi partire', 2.5); setTimeout(() => sound.say(lang(), T('Prossima fermata:'), n.say), 1600); return; }
   if (G.m.v > 0) { message('Prima ferma il tram', 2); return; }
   const st = world.stops[G.i], err = G.m.s - (st.s + HALF); if (Math.abs(err) > 8) { message(err < 0 ? T('Mancano {0} m alla fermata', Math.round(-err)) : T('Hai superato la fermata di {0} m', Math.round(err)), 3); if (err > 8) serve(st, err); return; } serve(st, err);
 }
 function serve(st, err) { // apertura porte e valutazione della fermata
   const p = Math.max(0, Math.round(100 - Math.max(0, Math.abs(err) - .4) * 14)), late = Math.round(G.t - G.due[G.i]); G.res.push({ name: st.name, p, late }); G.m.locked = true; setNotch(-4);
-  if (st.end) { finish(); return; } G.open = true; G.openT = 0; sound.doors(true); message(G.ride ? st.name : p >= 95 ? 'Fermata perfetta' : p >= 70 ? 'Buona fermata' : 'Fermata imprecisa', 3); sound.say(lang(), '', st.say);
+  if (st.end && !G.loop) { finish(); return; } G.open = true; G.openT = 0; sound.doors(true); if (st.end) { message(G.auto ? 'Capolinea' : T('Capolinea: {0} punti su 100', score().tot), 2.5); sound.say(lang(), T('Capolinea.'), st.say); return; } message(G.ride ? st.name : p >= 95 ? 'Fermata perfetta' : p >= 70 ? 'Buona fermata' : 'Fermata imprecisa', 3); sound.say(lang(), '', st.say);
+}
+// al capolinea il tram non gira: si cambia cabina e si riparte sull'altro binario, e così via senza fine
+function turn() { G.turning = true; curtain(() => { if (!G) return; const { auto, ride } = G; look = { x: 0, y: 0 }; if (time === 'ora') setTime(time); newGame(auto, ride, -world.dir); }); }
+const sipario = new Sipario($('sipario')); let busy = false; async function curtain(change, stage) { while (busy) await new Promise(r => setTimeout(r, 100)); busy = true; try { await sipario.swap(change, stage); } finally { busy = false; } }
+function score() {
+  const r = G.res, prec = Math.round(r.reduce((s, x) => s + x.p, 0) / r.length), late = r[r.length - 1].late, punt = Math.max(0, Math.round(100 - Math.max(0, late - 15) * .7)), comf = Math.max(0, Math.round(100 - G.hard * 12)), lim = Math.max(0, Math.round(100 - G.over * 2.5)), bell = G.bell.length ? Math.round(100 * G.bell.reduce((a, b) => a + b, 0) / G.bell.length) : null;
+  return { prec, punt, comf, lim, bell, tot: Math.round(bell === null ? prec * .4 + punt * .2 + comf * .2 + lim * .2 : prec * .35 + punt * .2 + comf * .15 + lim * .15 + bell * .15) };
 }
 function finish() {
-  G.done = true; mode = 'finale'; flyT = 0; $('hud').hidden = true; sound.say(lang(), T('Capolinea.'), world.far ? 'Emilio Lepido.' : world.bassi ? 'Ugo Bassi.' : 'Piazza del Nettuno.'); const where = T(world.far ? 'Hai attraversato Bologna fino a Borgo Panigale, al capolinea Emilio Lepido.' : world.bassi ? 'Hai percorso via dell’Indipendenza e via Ugo Bassi. Ora uno sguardo alla piazza che hai costeggiato.' : 'Davanti a te il Nettuno, Palazzo d’Accursio e San Petronio.'); $('look').textContent = T(world.far ? 'Guardati intorno' : 'Resta in piazza'); const r = G.res, prec = Math.round(r.reduce((s, x) => s + x.p, 0) / r.length), late = r[r.length - 1].late, punt = Math.max(0, Math.round(100 - Math.max(0, late - 15) * .7)), comf = Math.max(0, Math.round(100 - G.hard * 12)), lim = Math.max(0, Math.round(100 - G.over * 2.5)), bell = G.bell.length ? Math.round(100 * G.bell.reduce((a, b) => a + b, 0) / G.bell.length) : null, tot = Math.round(bell === null ? prec * .4 + punt * .2 + comf * .2 + lim * .2 : prec * .35 + punt * .2 + comf * .15 + lim * .15 + bell * .15);
+  G.done = true; mode = 'finale'; flyT = 0; $('hud').hidden = true; sound.say(lang(), T('Capolinea.'), world.far ? 'Emilio Lepido.' : world.bassi ? 'Ugo Bassi.' : 'Piazza del Nettuno.'); const where = T(world.far ? 'Hai attraversato Bologna fino a Borgo Panigale, al capolinea Emilio Lepido.' : world.bassi ? 'Hai percorso via dell’Indipendenza e via Ugo Bassi. Ora uno sguardo alla piazza che hai costeggiato.' : 'Davanti a te il Nettuno, Palazzo d’Accursio e San Petronio.'); $('look').textContent = T(world.far ? 'Guardati intorno' : 'Resta in piazza'); const { prec, punt, comf, lim, bell, tot } = score();
   $('grade').textContent = T(G.auto ? (world.far ? 'Sei a Borgo Panigale' : world.bassi ? 'Sei in via Ugo Bassi' : 'Sei in piazza') : tot >= 92 ? 'Tranviere provetto' : tot >= 75 ? 'Bella corsa' : tot >= 50 ? 'Corsa da rodare' : 'Passeggeri scossi'); $('sum').textContent = G.auto ? where : T('{0} punti su 100. {1}', tot, where);
   const rows = G.auto ? [] : [['Precisione alle fermate', prec], ['Puntualità', punt], ['Comfort', comf], ['Rispetto dei limiti', lim], ...(bell === null ? [] : [['Campana ai pedoni', bell]])]; $('rows').replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement('span'), { textContent: T(a) }), Object.assign(document.createElement('b'), { textContent: b })])); setTimeout(() => { if (mode === 'finale') $('end').hidden = false; }, 9000);
 }
@@ -164,8 +178,8 @@ function autopilot() {
 }
 
 function simulate(dt) {
-  const m = G.m; G.t += dt; if (G.auto) autopilot(); m.step(dt); crossing(); if (G.open) G.openT += dt;
-  if (m.s > world.end + 3 && !G.done) { m.s = world.end + 3; m.v = 0; serve(world.stops[world.stops.length - 1], 3); }
+  if (G.turning) return; const m = G.m; G.t += dt; if (G.auto) autopilot(); m.step(dt); crossing(); if (G.open) G.openT += dt;
+  if (m.s > world.end + 3 && !G.done && !G.open) { m.s = world.end + 3; m.v = 0; serve(world.stops[world.stops.length - 1], 3); }
   const lim = limitAt(m.s), kmh = m.v * 3.6; if (kmh > lim + 3) { G.over += dt; }
   if (Math.abs(m.jerk) > 3.5 && m.v > 1 && !G.jolt) { G.hard++; G.jolt = true; } if (Math.abs(m.jerk) < 1) G.jolt = false;
   const st = world.stops[G.i]; if (!G.open && !G.done) { const d = st.s + HALF - m.s; if (d < -8 && m.v === 0) toggleDoors(); else if (!G.auto && m.v === 0 && Math.abs(d) < 8 && !G.hint) { G.hint = true; message('Apri le porte', 4); } if (m.v > 1) G.hint = false; if (d < -12 && !st.end && G.missed !== G.i) { G.missed = G.i; G.res.push({ name: st.name, p: 0, late: 0 }); message('Fermata saltata', 3); G.i++; } }
@@ -176,10 +190,11 @@ function simulate(dt) {
 function crossing() {
   const m = G.m, c = G.cross; if (!c) {
     if (G.open || m.v < 3 || m.s < G.nextCross || Math.abs(world.stops[G.i].s + HALF - m.s) < 85) return;
-    const p = world.people.p.filter(p => p.s > m.s + 48 && p.s < m.s + 80 && !p.wait && p.to === undefined && Math.abs(p.lat) < 11).sort((a, b) => Math.abs(a.lat) - Math.abs(b.lat))[0]; if (!p) return;
-    G.cross = { p, home: p.lat, done: false }; p.to = .35 * Math.sign(p.lat); p.sp = 2.6; if (!G.ride) message('Suona la campana!', 2.5); $('bell').classList.add('hot'); return;
+    const at = onRoute(m.s), L = world.dir > 0 ? 0 : world.route.locate(...(({ e, n }) => [e, n])(world.back.at(m.s + 64))).lat, far = p => (p.s - at) * world.dir;
+    const p = world.people.p.filter(p => far(p) > 48 && far(p) < 80 && !p.wait && p.to === undefined && Math.abs(p.lat) < 11).sort((a, b) => Math.abs(a.lat - L) - Math.abs(b.lat - L))[0]; if (!p) return;
+    G.cross = { p, home: p.lat, done: false }; p.to = L + .35 * Math.sign(p.lat - L); p.sp = 2.6; if (!G.ride) message('Suona la campana!', 2.5); $('bell').classList.add('hot'); return;
   }
-  const d = c.p.s - m.s; if (!c.done && G.auto && d < 42) ring(); if (!c.done && d < 13) { c.done = true; G.bell.push(0); c.p.to = c.home; c.p.sp = 6.5; message('La campana va suonata prima'); $('bell').classList.remove('hot'); }
+  const d = (c.p.s - onRoute(m.s)) * world.dir; if (!c.done && G.auto && d < 42) ring(); if (!c.done && d < 13) { c.done = true; G.bell.push(0); c.p.to = c.home; c.p.sp = 6.5; message('La campana va suonata prima'); $('bell').classList.remove('hot'); }
   if (c.done && (Math.abs(c.p.lat - c.home) < .05)) { delete c.p.to; G.cross = null; G.nextCross = m.s + (world.far ? 420 : 130); }
 }
 function ring() { sound.bell(); const c = G?.cross; if (!c || c.done) return; c.done = true; G.bell.push(1); c.p.to = c.home; c.p.sp = 3.4; $('bell').classList.remove('hot'); }
@@ -200,10 +215,10 @@ function placeCamera(t) {
   const seated = view === 'posto' || view === 'finestrino'; world.tram.inside(mode === 'game' && seated); if (mode === 'title') { const a = Math.sin(t * .00012) * 3; camera.position.copy(TITLE.p).add(new THREE.Vector3(a, 0, 0)); camera.lookAt(TITLE.t); camera.updateProjectionMatrix(); return; }
   if (mode === 'umarell') { uma().camera(camera, look); return; }
   if (mode === 'finale') { if (world.far) { const c = world.route.at(G.m.s - 14), a = flyT * .07 - 2.2; camera.position.set(c.e + Math.cos(a) * 27, 7 + 2 * Math.sin(flyT * .11), -c.n + Math.sin(a) * 27); camera.lookAt(c.e, 2.4, -c.n); } else camPath(flyT); camera.updateProjectionMatrix(); return; }
-  lift += ((side.on && !side.wide ? 46 : 0) - lift) * .08; camera.setViewOffset(pane.w, innerHeight, 0, deskH * .12 + lift, pane.w, innerHeight); const s = G.m.s, r = world.route, cab = view === 'cabina'; world.cab.g.visible = cab; world.tram.s[0].visible = !cab; for (const b of world.tram.bel) b.visible = !cab && !seated;
+  lift += ((side.on && !side.wide ? 46 : 0) - lift) * .08; camera.setViewOffset(pane.w, innerHeight, 0, deskH * .12 + lift, pane.w, innerHeight); const s = G.m.s, r = world.path, cab = view === 'cabina'; world.cab.g.visible = cab; world.tram.s[0].visible = !cab; for (const b of world.tram.bel) b.visible = !cab && !seated;
   if (seated) { // passeggero (il finestrino di chi guida è lo stesso, a sinistra): due posti al finestrino a metà tram
-    const at = view === 'posto' ? seat : 'sx', k = at === 'sx' ? 1 : -1, g = world.tram.s[2]; camera.fov = P ? 82 : 66; camera.position.set(-.5, 1.62, -k * .7).applyEuler(g.rotation).add(g.position); camera.position.y += Math.sin(s * 1.9) * .005 * Math.min(1, G.m.v / 8);
-    camera.rotation.set(look.y + .13, g.rotation.y - Math.PI / 2 + look.x + k * (P ? .5 : .6), 0, 'YXZ'); world.cab.g.visible = false; camera.updateProjectionMatrix(); return;
+    const at = view === 'posto' ? seat : 'sx', k = at === 'sx' ? 1 : -1, g = world.tram.s[2]; camera.fov = P ? 82 : 66; camera.position.set(-.74, 1.62, -k * .74).applyEuler(g.rotation).add(g.position); camera.position.y += Math.sin(s * 1.9) * .005 * Math.min(1, G.m.v / 8);
+    camera.rotation.set(look.y + .07, g.rotation.y - Math.PI / 2 + look.x + k * (P ? .42 : .55), 0, 'YXZ'); world.cab.g.visible = false; camera.updateProjectionMatrix(); return;
   }
   if (cab) { const g = world.cab.g; world.cab.fit(camera, pane.w, innerHeight); camera.position.set(-1.05, 2.16, 0).applyEuler(g.rotation).add(g.position); camera.position.y += Math.sin(s * 1.9) * .004 * Math.min(1, G.m.v / 8); camera.rotation.set(look.y - .035 + g.rotation.z, g.rotation.y - Math.PI / 2 + look.x, 0, 'YXZ'); }
   else { const hi = view !== 'inseguimento', back = hi ? 62 : 47, c = r.at(s - 16), b = r.at(s - back), h = Math.atan2(c.n - b.n, c.e - b.e) + look.x, R = hi ? 48 : 30, y = (hi ? 38 : 6.5) * (1 + look.y * -1.2); camera.position.set(c.e - Math.cos(h) * R, Math.max(1.5, y) + hump(s - 16), -(c.n - Math.sin(h) * R)); camera.lookAt(c.e, hump(s - 16) + (hi ? 2 : 3.6), -c.n); }
@@ -242,7 +257,7 @@ function layout() { // decide dove vanno strada e vista laterale
 function sideView() {
   if (!side.on) return; const st = world.stops[G.i], at = near();
   if (side.n++ % side.every === 0) {
-    const g = world.cab.g, said = G.poi ? G.pois[G.poi - 1][2] : ''; side.k = at ? st.side || -1 : said.startsWith('A destra') ? -1 : 1; const k = side.k, c = side.cam, back = at && G.m.v < 6;
+    const g = world.cab.g, said = G.poi ? G.pois[G.poi - 1][2] : ''; side.k = at ? st.side || -1 : (said.startsWith('A destra') ? -1 : 1) * world.dir; const k = side.k, c = side.cam, back = at && G.m.v < 6;
     c.position.set(back ? .3 : -1, back ? 2.3 : 2.1, -k * (back ? 2.05 : 1.35)).applyEuler(g.rotation).add(g.position); c.rotation.set(back ? -.1 : .2, g.rotation.y - Math.PI / 2 + k * (back ? 3.0 : 1.2), 0, 'YXZ'); $('sidelab').textContent = T((back ? 'Porte, ' : 'Finestrino, ') + (k > 0 ? 'lato sinistro' : 'lato destro'));
     g.visible = false; world.tram.s[0].visible = back; renderer.setRenderTarget(side.rt); renderer.render(scene, c); renderer.setRenderTarget(null); g.visible = true; world.tram.s[0].visible = false;
   }
@@ -250,16 +265,17 @@ function sideView() {
 }
 
 // ------------------------------------------------------------ ciclo
-let acc = 0, frames = 0, slow = 0, otherS = null, fn = 0;
+let warm = 0, acc = 0, frames = 0, slow = 0, otherS = null, fn = 0;
 function frame(t) {
   const raw = (t - last) / 1000 || 0; last = t; if (!document.hidden) step(Math.min(.1, raw), t, raw); requestAnimationFrame(frame);
 }
 function step(dt, t, raw = dt) {
+  if (mode === 'title' && warm++ > 2) return; // dietro il sipario la città aspetta ferma: basta averla disegnata una volta
   if (mode === 'game' && !paused) { simulate(dt); } if (mode === 'finale') flyT += dt; if (mode === 'umarell') watch(dt);
-  const s = G ? G.m.s : mode === 'umarell' ? uma().s0 : -999; if (G) world.line.update(s); const mid = !G || (s > -900 && s < 4200); world.core.visible = mid; if (mid) world.traffic.update(dt, s, LENGTH); world.line.traffic(dt, s, LENGTH); world.people.update(dt, camera.position); world.rain.update(dt);
-  // il tram che arriva in senso opposto riparte sempre davanti a noi
-  if (mode !== 'umarell') { const at = world.back.locate(...(() => { const q = world.route.at(G ? s : 2900); return [q.e, q.n]; })()).s; otherS = (otherS ?? at - 300) + dt * 7.5; if (otherS > Math.min(at + 160, world.back.length - 40) || otherS < at - 1200) otherS = Math.max(60, at - 850); world.other.place(world.back, otherS, 1, x => { const p = world.back.at(x); return groundAt(world.route, p.e, p.n); }); }
-  if (G) { world.tram.place(world.route, s); world.cab.place(world.route, s); world.tram.doors(G.open || G.done ? world.stops[G.i]?.side || -1 : 0); sound.update(mode === 'game' ? G.m.v : 0, G.m.a, world.route.curvature(s) * 18); if (mode === 'game') hud(raw); }
+  const s = G ? G.m.s : mode === 'umarell' ? uma().s0 : -999, rs = G ? onRoute(s) : s, fore = !G || world.dir > 0, span = fore ? rs : rs - 29; if (G) world.line.update(rs); const mid = !G || (rs > -900 && rs < 4200); world.core.visible = mid; if (mid) world.traffic.update(dt, span, LENGTH); world.line.traffic(dt, span, LENGTH); world.people.update(dt, camera.position); world.rain.update(dt);
+  // il tram che arriva in senso opposto riparte sempre davanti a noi, sul binario che non usiamo
+  if (mode !== 'umarell') { const own = world.route.at(G ? rs : 2900), rail = fore ? world.back : world.route, at = fore ? rail.locate(own.e, own.n).s : rs; otherS = (otherS ?? at - 300) + dt * 7.5; if (otherS > Math.min(at + 160, rail.length - 40) || otherS < at - 1200) otherS = Math.max(60, at - 850); world.other.place(rail, otherS, 1, x => { const p = rail.at(x); return groundAt(world.route, p.e, p.n); }); }
+  if (G) { world.tram.place(world.path, s); world.cab.place(world.path, s); world.tram.doors(G.open || G.done ? world.stops[G.i]?.side || -1 : 0); sound.update(mode === 'game' ? G.m.v : 0, G.m.a, world.path.curvature(s) * 18); if (mode === 'game') hud(raw); }
   layout(); placeCamera(t); world.sky.follow(camera.position); if (!low || fn++ % 2 === 0) shadows(); if (mode === 'umarell') bubble(); world.rich.frame(camera, [world.cab.g, world.rain.mesh]); renderer.setViewport(pane.x, 0, pane.w, innerHeight); renderer.render(scene, camera); sideView();
   // se il dispositivo fatica si abbassa la risoluzione, poi si tolgono le ombre
   acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (world.rich.on && world.rich.fx) world.rich.fx = false; else if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
@@ -275,16 +291,19 @@ function bind() {
   L.addEventListener('pointerdown', e => { L.setPointerCapture(e.pointerId); drag(e); }); L.addEventListener('pointermove', e => { if (L.hasPointerCapture(e.pointerId)) drag(e); });
   let p = null, tap = null; canvas.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; tap = [...p]; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointermove', e => { if (!p) return; const giro = mode === 'umarell' ? 3.3 : view === 'cabina' ? 1.5 : 2.6; /* dalla cabina non ci si volta verso le casse dietro */ look.x = Math.max(-giro, Math.min(giro, look.x + (e.clientX - p[0]) * .004)); look.y = Math.max(-.6, Math.min(.8, look.y + (e.clientY - p[1]) * .003)); p = [e.clientX, e.clientY]; }); const up = () => { p = null; }; canvas.addEventListener('pointerup', e => { if (mode === 'umarell' && !paused && tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 8) uma().skip(); up(); }); canvas.addEventListener('pointercancel', up); canvas.addEventListener('dblclick', () => { look = { x: 0, y: 0 }; });
   const muteLabel = () => { $('mute').textContent = T(sound.muted ? 'Accendi l’audio' : 'Togli l’audio'); }, other = () => { $('lingua').lang = lang() === 'it' ? 'en' : 'it'; $('lingua').textContent = lang() === 'it' ? 'English' : 'Italiano'; }; other();
-  $('lingua').onclick = () => { setLang(lang() === 'it' ? 'en' : 'it'); other(); muteLabel(); richLabel(); nowText(); if (world.uma?.line) $('traduce').textContent = T(world.uma.line.it); $('drive').textContent = T('Guida il tram'); $('poi').classList.remove('on'); msgT = .001; };
+  $('lingua').onclick = () => { setLang(lang() === 'it' ? 'en' : 'it'); other(); muteLabel(); richLabel(); nowText(); if (world.uma?.line) $('traduce').textContent = T(world.uma.line.it); $('poi').classList.remove('on'); msgT = .001; };
   const act = { doors: toggleDoors, bell: ring, cam: () => { const k = VIEWS[(VIEWS.indexOf(both ? VIEWS[1] : view) + 1) % VIEWS.length]; both = k === VIEWS[1]; view = both ? VIEWS[0] : k; look = { x: 0, y: 0 }; message(T('Vista: {0}', T(k)), 1.5); }, auto: () => { G.auto = !G.auto; $('auto').setAttribute('aria-pressed', G.auto); message(G.auto ? 'Guida automatica' : 'Ora guidi tu', 2); }, mute: () => { sound.muted = !sound.muted; muteLabel(); } }; for (const k in act) $(k).addEventListener('click', e => { act[k](); if (e.detail) e.currentTarget.blur(); }); // senza fuoco sul pulsante lo spazio resta il freno di emergenza
   addEventListener('keydown', e => { if (mode !== 'game') return; const k = e.key.toLowerCase(), m = G.m; if (G.ride) { if (k === 'm') act.mute(); else if (k === 'v') sitAt({ sx: 'dx', dx: 'fuori', fuori: 'alto', alto: 'sx' }[seat]); return; } if (['arrowup', 'w'].includes(k)) { manual(); setNotch(m.notch + 1); } else if (['arrowdown', 's'].includes(k)) { manual(); setNotch(m.notch - 1); } else if (k === ' ') { if (e.target.tagName === 'BUTTON') return; manual(); setNotch(-5); } else if (k === 'p') act.doors(); else if (k === 'b') act.bell(); else if (k === 'v') act.cam(); else if (k === 'a') act.auto(); else if (k === 'm') act.mute(); else return; e.preventDefault(); });
   const sitAt = v => { seat = v; view = { fuori: 'inseguimento', alto: 'dall’alto' }[v] || 'posto'; // le viste esterne sono solo di chi viaggia
     look = { x: 0, y: 0 }; for (const b of $('seats').querySelectorAll('[data-seat]')) b.setAttribute('aria-pressed', b.dataset.seat === v); }; for (const b of $('seats').querySelectorAll('[data-seat]')) b.addEventListener('click', () => sitAt(b.dataset.seat));
-  const go = async (auto, ride = false) => { sound.start(); const at = { indipendenza: 1962, stalingrado: 290, fiera: -1509, sanfelice: 4405 }[picked('from')]; if (world.line.wanted(at).some(t => !world.line.live.get(t.k)?.fur)) { const b = $('drive'), txt = b.textContent; b.textContent = T('Preparo la città…'); for (const k of ['drive', 'sit']) $(k).disabled = true; await world.line.ready(at); b.textContent = txt; for (const k of ['drive', 'sit']) $(k).disabled = false; } world.tram.visible = true; otherS = null; if (time === 'ora') setTime(time); mode = 'game'; view = ride ? 'posto' : 'cabina'; look = { x: 0, y: 0 }; if (ride) sitAt('sx'); $('desk').hidden = ride; $('seats').hidden = !ride; $('start').hidden = true; $('end').hidden = true; $('hud').hidden = false; closeMenu(); both = false; newGame(auto, ride); $('cam').hidden = $('auto').hidden = ride; resize(); };
-  const guarda = () => { // l'umarell non ha comandi: solo il Menu
-    sound.start(); if (time === 'ora') setTime(time); G = null; otherS = null; mode = 'umarell'; look = { x: 0, y: 0 }; both = false; $('start').hidden = true; $('end').hidden = true; $('hud').hidden = false; $('hud').classList.add('umarell'); $('desk').hidden = true; $('seats').hidden = true; closeMenu(); world.cab.g.visible = false; world.tram.inside(false); world.tram.visible = true; uma().start(); resize();
-  }; umarell = guarda;
-  $('drive').onclick = () => go(false); $('sit').onclick = () => go(true, true); $('off').onclick = $('again').onclick = () => { closeMenu(); nowText(); fetchWeather(); $('hud').hidden = true; if (mode === 'umarell') { uma().stop(); $('dice').hidden = true; $('hud').classList.remove('umarell'); world.other.visible = true; } mode = 'title'; G = null; world.cab.g.visible = false; world.tram.visible = false; $('end').hidden = true; $('start').hidden = false; }; $('look').onclick = () => { $('end').hidden = true; if (flyT > 50) flyT = 9; };
+  const go = (auto, ride = false) => { if (busy) return; sound.start(); $('start').hidden = true; curtain(async () => { const at = { indipendenza: 1962, stalingrado: 290, fiera: -1509, sanfelice: 4405 }[picked('from')]; if (world.line.wanted(at).some(t => !world.line.live.get(t.k)?.fur)) await world.line.ready(at); world.tram.visible = true; otherS = null; if (time === 'ora') setTime(time); mode = 'game'; view = ride ? 'posto' : 'cabina'; look = { x: 0, y: 0 }; if (ride) sitAt('sx'); $('desk').hidden = ride; $('seats').hidden = !ride; $('end').hidden = true; $('hud').hidden = false; closeMenu(); both = false; newGame(auto, ride); $('cam').hidden = $('auto').hidden = ride; resize(); }); };
+  $('drive').onclick = () => go(false); $('sit').onclick = () => go(true, true); $('off').onclick = $('again').onclick = async () => { if (busy) return; closeMenu(); await curtain(() => { nowText(); fetchWeather(); $('hud').hidden = true; if (mode === 'umarell') { uma().stop(); $('dice').hidden = true; $('hud').classList.remove('umarell'); world.other.visible = true; } mode = 'title'; G = null; world.cab.g.visible = false; world.tram.visible = false; $('end').hidden = true; sound.update(0, 0, 0); }, true); $('start').hidden = false; };
+  umarell = () => { // l'umarell non ha comandi: solo il Menu
+    if (busy) return; sound.start(); $('start').hidden = true; return curtain(() => { if (time === 'ora') setTime(time); G = null; otherS = null; mode = 'umarell'; look = { x: 0, y: 0 }; both = false; $('end').hidden = true; $('hud').hidden = false; $('hud').classList.add('umarell'); $('desk').hidden = true; $('seats').hidden = true; closeMenu(); world.cab.g.visible = false; world.tram.inside(false); world.tram.visible = true; world.tram.doors(0); uma().start(); resize(); });
+  }; $('uma').onclick = umarell;
+  sipario.buttons([$('drive'), $('sit'), $('uma')]);
+  $('apri').onclick = async () => { if (busy) return; busy = true; sound.start(); sound.bell(); $('apri').hidden = true; await sipario.slide(1, 1.1); $('palco').hidden = false; busy = false; };
+  $('look').onclick = () => { $('end').hidden = true; if (flyT > 50) flyT = 9; };
   const menu = on => { $('menu').hidden = !on; paused = on; $('menub').setAttribute('aria-expanded', on); $('cam').hidden = $('auto').hidden = !G || G.ride; if (on) sound.update(0, 0, 0); }; closeMenu = () => menu(false);
   $('menub').onclick = () => menu($('menu').hidden); $('resume').onclick = closeMenu; $('cam').addEventListener('click', closeMenu); $('auto').addEventListener('click', closeMenu); $('rich').onclick = () => setRich(!world.rich.on); canvas.addEventListener('pointerdown', () => { if (!$('menu').hidden) closeMenu(); }); addEventListener('resize', resize);
   // da Porta San Felice si va solo verso Borgo Panigale
@@ -299,22 +318,26 @@ async function setRich(on) { // dal menu: la prima volta costruisce, poi è imme
 const richLabel = () => { $('rich').textContent = T(world.rich.on ? 'Togli insegne e vetrine' : 'Mostra insegne e vetrine'); };
 
 async function boot() {
-  const data = await loadAll(), route = new Path(data.linea.route, data.linea.s0), back = new Path(data.linea.back), core = new THREE.Group(), prog = async v => { $('load').value = v; await tick(); };
+  const data = await loadAll(), route = new Path(data.linea.route, data.linea.s0), back = new Path(data.linea.back), core = new THREE.Group(), prog = async v => { sipario.load = v; await tick(); };
   BRIDGE.s = route.locate(256, 1302).s; document.fonts?.load && await Promise.race([document.fonts.load('600 40px "Barlow Condensed"').catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
   await prog(54); const M = makeMaterials(); await prog(62);
   const SAY = { 'Matteotti · Stazione AV': 'Matteotti, stazione alta velocità', 'Indipendenza · 8 Agosto': 'Indipendenza, otto agosto', 'Piazza Maggiore · San Pietro': 'Piazza Maggiore, San Pietro' };
   const real = data.linea.stops.map(s => ({ ...s, say: SAY[s.name] || s.name.replace(' · ', ', ') })), inner = real.filter(s => s.s > 0 && s.s < data.route.end), piazza = { name: 'Piazza del Nettuno', say: 'Piazza del Nettuno, capolinea', s: data.route.end - HALF, end: true }; scene.add(core);
-  world = { route, back, core, real, piazza, stops: real, mouth: { name: 'Via dell’Indipendenza', say: 'Via dell’Indipendenza', s: 1962 - HALF }, end: data.route.end, lim: limits(route) }; world.sky = buildSky(scene);
+  world = { route, back, core, real, piazza, stops: real, mouth: { name: 'Via dell’Indipendenza', say: 'Via dell’Indipendenza', s: 1962 - HALF }, end: data.route.end, lim: limits(route), dir: 1, path: route }; world.limB = limits(back, s => onRoute(s, back)); world.sky = buildSky(scene);
   const gr = buildGround(scene, data, route, back); scene.add(gr.side.mesh(M.brick)); await prog(70);
   const city = buildCity(core, data, route, M); await prog(82); city.flush(); await prog(86); buildLandmarks(core, route, data.route.landmarks, M); await prog(90);
+  // ritorno: stesse fermate sull'altro binario, con le banchine che mancano; quella di 8 Agosto è già in mezzo ai due binari
+  const named = n => real.find(s => s.name === n), home = (st, side, more) => ({ ...st, s: onBack(st.s), side, end: false, ...more }), bassi = named('Ugo Bassi'), duomo = named('Piazza Maggiore · San Pietro');
+  world.returns = [home(bassi, 1), home(duomo, -1), home(named('Indipendenza · 8 Agosto'), 1), home(world.mouth, -1, { end: true })]; buildStops(scene, back, world.returns.slice(0, 2), M);
+  world.poiB = [...POI.filter(p => p[0] > 1940 && p[0] < UGO && ![2020, 2110, 2815].includes(p[0])).map(p => [Math.min(p[0] + 110, 3270), p[1], p[2]]), [3010, 'Piazza del Nettuno', 'A sinistra. Il Nettuno del Giambologna, Palazzo d’Accursio e San Petronio.']].map(([s, ...p]) => [onBack(s), ...p]).sort((a, b) => a[0] - b[0]);
   buildStops(scene, route, real, M); buildCatenary(scene, route, back, real, route.start, inner[4].s - 22, M); buildCatenary(scene, route, back, real, 4440, route.length, M); buildOver(scene, data.linea.over, M); buildTrees(core, route, data.furniture.trees, low); world.fur = buildFurniture(core, route, data.furniture, M, lanterns); world.life = buildLife(core, data, route, back, city.fronts, M); await prog(95);
-  world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, inner, low); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0 }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
+  world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, inner, low); world.people.queue(bassi.s, 4.6, -1); world.people.queue(duomo.s, 6.6); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0 }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
   // dettagli della strada: accesi da soli sul computer, sul telefono solo se richiesti
   world.rich = new Rich({ root: scene, scene: core, renderer, route, back, M, ground: gr.mats, fronts: [...city.fronts, ...city.sides], shops: data.furniture.shops, life: world.life, sun: sunL, low, old: new Set(signMeshes.filter(m => { const s = route.locate(m.position.x, -m.position.z).s; return s > FROM && s < TO; })) });
   const wish = saved() ?? (matchMedia('(pointer:coarse)').matches ? 'no' : 'si'); if (wish === 'si') await world.rich.set(true).catch(e => console.warn('dettagli', e)); richLabel();
-  world.rain = new Rain(scene, low); world.ground = gr.mats; setTime(time); bind(); nowText(); fetchWeather(); resize(); $('load').value = 100; $('load').hidden = true; $('drive').disabled = $('sit').disabled = false; $('drive').textContent = T('Guida il tram');
+  world.rain = new Rain(scene, low); world.ground = gr.mats; setTime(time); bind(); nowText(); fetchWeather(); resize(); sipario.ready = true;
   if (new URLSearchParams(location.search).has('umarell')) umarell();
   window.boloTram = { umarell, look(x, y) { look = { x, y }; }, world, scene, camera, renderer, step, get G() { return G; }, set view(v) { view = v; }, set both(v) { both = v; }, set paused(v) { paused = v; }, set fixed(v) { fixed = v; }, set mode(v) { mode = v; }, set flyT(v) { flyT = v; }, setTime, set sky(v) { sky = v; setTime(time); }, set wx(v) { wx = v; setTime(time); nowText(); }, sunAt, nowLight, side, ring, simulate, resize, setRatio(r) { ratio = r; resize(); } };
   if (!new URLSearchParams(location.search).has('test')) requestAnimationFrame(frame);
 }
-boot().catch(e => { console.error(e); $('drive').textContent = T('Non riesco a caricare la città'); const p = document.createElement('p'); p.textContent = T('Ricarica la pagina. Se l’errore resta, il browser potrebbe non supportare WebGL.'); $('load').replaceWith(p); });
+boot().catch(e => { console.error(e); sipario.fail = true; $('apri').setAttribute('aria-label', T('Non riesco a caricare la città: tocca per ricaricare')); $('apri').onclick = () => location.reload(); });

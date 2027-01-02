@@ -72,6 +72,8 @@ export class People {
     this.umb = new THREE.InstancedMesh(U.mesh(null).geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide }), max); this.umb.frustumCulled = false; this.umb.visible = false; this.umb.setColorAt(0, new THREE.Color()); scene.add(this.umb); this.uc = ['#1f2a3c', '#7b1f1c', '#22242a', '#30543f', '#c9a227', '#54708f'].map(c => new THREE.Color(c));
     this.d = new THREE.Object3D(); this.d.rotation.order = 'YXZ'; this.t = 0; this.eye = new THREE.Vector3();
   }
+  // chi aspetta sulle banchine del ritorno; back = -1 se il tram passa dall'altra parte
+  queue(at, lat, back = 1) { for (let k = 0; k < 6; k++) { const i = Math.round(at) + k; this.p.push({ ...this.look(i), s: at - 14 + 30 * rnd(i), lat: lat + .9 * rnd(i, 1) - .45, v: 0, wait: back }); } }
   // passanti di un tratto esterno, sul marciapiede misurato ai due lati ogni 10 m
   populate(key, walk, stops) {
     const a = walk[0][0], b = walk[walk.length - 1][0], N = Math.round((b - a) / (this.low ? 26 : 13)); let i = Math.round(Math.abs(a));
@@ -85,7 +87,7 @@ export class People {
       let a, h; if (p.e !== undefined) { const w = Math.sin(this.t * p.v / p.r + p.f); a = { e: p.e + Math.cos(p.d) * w * p.r * .4, n: p.n + Math.sin(p.d) * w * p.r * .4 }; h = p.d + (Math.cos(this.t * p.v / p.r + p.f) < 0 ? Math.PI : 0); }
       else if (p.walk && p.to === undefined) { p.s += p.v * dt; if (p.s > p.hi) p.s = p.lo; if (p.s < p.lo) p.s = p.hi; const q = (p.s - p.walk[0][0]) / 10, j = Math.max(0, Math.min(p.walk.length - 2, Math.floor(q))), A = p.walk[j][p.w], B = p.walk[j + 1][p.w]; p.hid = !A || !B || Math.abs(A - B) > 60; if (p.hid) { p.lat = 99; return; } p.lat = (A + (B - A) * (q - j)) / 10 + (p.w === 1 ? p.o : -p.o); a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.v < 0 ? Math.PI : 0); }
       else if (p.to !== undefined) { const g = p.to - p.lat, k = Math.sign(g) * Math.min(Math.abs(g), p.sp * dt); p.lat += k; p.go = k !== 0; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dx, -a.dn) + (g < 0 || (!k && p.lat < 0) ? Math.PI : 0); }
-      else { p.s += p.v * dt; if (p.s > 2940) p.s = 1930; if (p.s < 200) p.s = 1900; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.wait ? -Math.sign(p.lat) * 1.57 : p.face ?? (p.v < 0 ? Math.PI : 0)); }
+      else { p.s += p.v * dt; if (p.s > 2940) p.s = 1930; if (p.s < 200) p.s = 1900; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.wait ? -Math.sign(p.lat) * 1.57 * p.wait : p.face ?? (p.v < 0 ? Math.PI : 0)); }
       if (Math.abs(a.e - E.x) + Math.abs(a.n + E.z) > this.far * 1.3 || Math.hypot(a.e - E.x, a.n + E.z) > this.far || n >= this.max || nb[p.t] >= this.body[p.t].instanceMatrix.count) return;
       const run = p.to !== undefined, still = run ? !p.go : p.wait || !p.v, v = run ? Math.max(1.4, p.sp) : Math.abs(p.v), ph = this.t * (run ? 5 : 5.2) * Math.min(v, 2.2) + p.f, A = still ? 0 : run ? .62 : .42, H = p.h;
       const bob = still ? Math.sin(this.t * 1.3 + p.f) * .004 : Math.abs(Math.cos(ph)) * .03 - .03, y = groundAt(this.route, a.e, a.n) + (p.wait ? .28 : 0) + bob * H, co = Math.cos(h), si = Math.sin(h);
