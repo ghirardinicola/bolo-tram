@@ -207,12 +207,16 @@ export function buildGround(scene, data, route, back) {
   const add = (buf, m) => { const q = buf.mesh(m, { cast: false }); if (!q) return; q.renderOrder = order++; q.frustumCulled = false; scene.add(q); return q; };
   const W = [1, 1, 1], base = new Buf(); base.quad([-10000, 0, 10000], [10000, 0, 10000], [10000, 0, -10000], [-10000, 0, -10000], -2500, -2500, 2500, 2500, W, [0, 1, 0]); add(base, mat('walk')).renderOrder = -90; // i tratti esterni stanno fra -80 e -60
 
+  const band = (s0, s1, lanes, sc) => { const b = new Buf(), gap = s => { const p = route.at(s), q = back.at(back.locate(p.e, p.n).s); return Math.hypot(q.e - p.e, q.n - p.n); }, Q = (s, l) => { const p = route.at(s, l); return [p.e, 0, -p.n]; }; for (let s = s0; s < s1; s += 4) { const z = Math.min(s1, s + 4), g = gap(s), h = gap(z); for (const [f0, f1] of lanes) b.quad(Q(s, f0(g)), Q(z, f0(h)), Q(z, f1(h)), Q(s, f1(g)), s * sc, f0(g) * sc, z * sc, f1(h) * sc, W, [0, 1, 0]); } return b; };
   const kerb = new Buf();
   for (const [kind, sc] of [['ballast', .2], ['grass', .15], ['stone', .22], ['road', .12], ['cycle', .3]]) {
     const b = new Buf();
     for (const g of data.ground) if (g.k === kind) { const rs = g.r.map(pairs); b.flat(rs[0], rs.slice(1), 0, W, sc);
       if (kind === 'road') kerbOf(kerb, rs); }
     add(b, mat(kind));
+    // via dell'Indipendenza, dalle foto del Comune: bolognini ad archi ai lati dei binari fino alla Cattedrale, poi basoli. Via Ugo Bassi è tutta a lastre
+    if (kind === 'stone') add(band(1996, 2772, [[() => -5, () => -1.3], [g => g + 1.3, g => g + 5]], .2), mat('bolognini'));
+    if (kind === 'road') add(band(2990, 3352, [[() => -3.4, g => g + 3.4]], .22), mat('stone'));
   }
   const paint = new THREE.MeshStandardMaterial({ color: '#cfcdc4', roughness: .8, depthWrite: false }), stoneLine = new THREE.MeshStandardMaterial({ color: '#b9b3a8', roughness: .9, depthWrite: false, side: THREE.DoubleSide });
   add(kerb, stoneLine);
@@ -235,6 +239,7 @@ export function buildGround(scene, data, route, back) {
     const c = rgb('#b98a6c'); for (const l of [D.right, D.left]) { const p = Q(s, l, -.1), q = Q(s + 4, l, -.1), a = Q(s, l, y0 - .05), b = Q(s + 4, l, y1 - .05); l < 0 ? side.quad(p, q, b, a, 0, 0, 1, y0 / 4, c) : side.quad(q, p, a, b, 0, 0, 1, y0 / 4, c); }
   }
   add(deck, mat('walk')); add(lanes, mat('road')); add(line, paint);
+  add(band(1996, 2230, [[() => 1.2, g => g - 1.2]], .25), mat('bed')); add(band(2340, 2930, [[() => 1.2, g => g - 1.2]], .25), mat('bed')); // sede unica di lastre fra i due binari
   // binari del tram, a pezzi da mezzo chilometro
   const rails = list => { const B = [new Buf(), new Buf(), new Buf()]; for (const p of list) railBuf(B, p, route); add(B[0], mat('bed')); add(B[1], groove); add(B[2], steel); };
   const own = []; spurs(fur.tracks, route, back, p => own.push(p)); rails(own); const first = order; order += 3;
