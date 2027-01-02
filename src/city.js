@@ -69,7 +69,7 @@ export function* cityParts(scene, data, route, M) {
   const chunks = new Map(), chunk = k => { if (!chunks.has(k)) { const o = {}; for (const m in M) o[m] = new Buf(); chunks.set(k, o); } return chunks.get(k); };
   // ai due capi del centro la distanza va misurata dal percorso intero
   for (const b of data.buildings) if (b.d > 24) { const q = pairs(b.r), l = route.locate(...q[0]); if (l.s > 3120 || l.s < 60) b.d = Math.min(b.d, ...q.map(v => Math.abs(route.locate(...v).lat))); }
-  dress(data.buildings, route); const fronts = []; // facciate sulla strada, per le insegne
+  dress(data.buildings, route); const fronts = [], sides = []; // facciate sulla strada, per le insegne, e fianchi lunghi sulle traverse
   let count = 0;
   for (const b of data.buildings) {
     if (++count % 6 === 0) yield;
@@ -108,7 +108,7 @@ export function* cityParts(scene, data, route, M) {
           if (y0 > .1) wall(B.plain, 0, L, 0, y0, 0, 0, L / 4, 1, STONE);
         }
       }
-      if (b.d < 24) { const mid = P(L / 2, 0); const f = route.locate(mid[0], -mid[2]); if (Math.abs(f.lat) < 24) fronts.push({ b, h: yTop, fl: floors, bays, U, s: f.s, lat: f.lat, a, dx, dn, L, nx, nn, y: y0 + gh, port, y0 }); }
+      if (b.d < 24) { const mid = P(L / 2, 0); const f = route.locate(mid[0], -mid[2]); if (Math.abs(f.lat) < 60) (Math.abs(f.lat) < 24 ? fronts : sides).push({ b, h: yTop, fl: floors, bays, U, s: f.s, lat: f.lat, a, dx, dn, L, nx, nn, y: y0 + gh, port, y0, i, kind: S?.arc || '' }); }
       if (low) { if (L > 6) terrace(B.plain, new Face(a, q), H); continue; }
       if (band) wall(B.plain, 0, L, yTop - band, yTop, 0, 0, L / 4, .5);
       wall(up, 0, L, y0 + gh, yTop - band, U, gh ? 0 : 0, U + bays / 4, floors / 2);
@@ -152,7 +152,7 @@ export function* cityParts(scene, data, route, M) {
   for (const k in F) { const m = F[k].mesh(M[k], { cast: false, receive: false }); if (m) { m.frustumCulled = false; scene.add(m); } }
 
   signs(scene, data.furniture.shops, fronts); for (const m of facadeMeshes) if (!m.parent) scene.add(m);
-  return { chunks, fronts, flush() { for (const [k, c] of chunks) for (const n in c) { const m = c[n].mesh(M[n], { cast: k < 100 }); if (m) scene.add(m); } } };
+  return { chunks, fronts, sides, flush() { for (const [k, c] of chunks) for (const n in c) { const m = c[n].mesh(M[n], { cast: k < 100 }); if (m) scene.add(m); } } };
 }
 
 // Torri medievali: cortina di mattoni, feritoie, beccatelli e merli

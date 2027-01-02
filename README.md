@@ -33,6 +33,10 @@ alle fermate in verticale. Se un pedone sta per attraversare, la campana lo fa f
 **Da passeggero** si sceglie il posto (finestrino a sinistra, a destra o in piedi davanti) e il tram va da solo, con qualche
 racconto in più sui palazzi.
 
+**Dettagli della strada** (insegne, vetrine, dehors, selciato in rilievo) sono accesi da soli sul computer e spenti sul telefono;
+si cambiano dalla schermata iniziale e la scelta resta memorizzata. Coprono via dell'Indipendenza e via Ugo Bassi. Sul computer
+aggiungono ombre più fini e riflessi sulle vetrine e sulla strada bagnata, che si spengono da soli se il gioco rallenta.
+
 ## Cosa è reale e cosa no
 
 Reale, da [OpenStreetMap](https://www.openstreetmap.org/copyright) tramite [Overture Maps](https://overturemaps.org/)
@@ -63,6 +67,8 @@ Porta San Felice e via Matteotti, come quello vero. Porta San Felice, il canale 
 Pontelungo hanno pianta reale e alzato stimato. Il piccolo dislivello dei cavalcavia e dei sottopassi non è riprodotto.
 
 Stimati: le altezze dove mancano nei dati, e colori e disegno delle facciate, che sono generati in cinque stili alternati lungo la via.
+Nei dettagli della strada i nomi dei negozi e la loro posizione vengono da OpenStreetMap, e possono non essere aggiornati; grafica delle
+insegne, vetrine, portoni, numeri civici, menù e pavimento dei portici sono inventati, e non c'è nessun marchio originale.
 Tavolini, vasi, tende e bandiere sono inventati; i tavolini stanno davanti a bar e locali che esistono.
 Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
 
@@ -71,6 +77,7 @@ Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie d
 - `src/main.js` ciclo di gioco, camera, comandi, punteggio
 - `src/tram.js` modello del tram, cabina, dinamica di marcia
 - `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi di via dell'Indipendenza · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
+- `src/rich.js` dettagli della strada, che si possono spegnere · `src/richtex.js` i loro disegni
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
 - `facades/` facciate dalle foto · `data/` dati già pronti · `tools/` script Python che li rigenerano
 
