@@ -110,6 +110,10 @@ Si apre con una parola chiave, `PAROLA` in `src/main.js`, chiesta una volta sola
   1955-56; zona a traffico limitato dal 1985, dopo il referendum del 1984; primo fine settimana di T-Days il 17 e 18 settembre 2011
   ([il Fatto Quotidiano](https://www.ilfattoquotidiano.it/2011/09/17/successo-t-days-a-bologna-il-centro-torna-senzauto-come-25-anni-fa-photogallery/158160/)).
   L'umarell che ricorda il 1888 mente, e gli altri glielo dicono.
+- **Posti**: dopo qualche racconto uno propone di spostarsi e si risponde sì o no: Nettuno, San Pietro, Garibaldi con l'Arena del Sole,
+  Montagnola, e da capo (`PLACES` in `src/umarell.js`). Garibaldi inaugurato l'8 luglio 1900 dopo lunghe discussioni sul posto, con
+  l'operetta di Testoni ([Biblioteca Salaborsa](https://www.bibliotecasalaborsa.it/bolognaonline/events/il_monumento_a_garibaldi)); castello di
+  Galliera costruito e distrutto cinque volte ([Biblioteca Salaborsa](https://www.bibliotecasalaborsa.it/bolognaonline/objects/castello-di-galliera-b9114d)).
 - **Dialetto**: frasi scritte per il gioco, con grafia e parole prese dai testi del [Sito Bolognese](https://www.bulgnais.com/). Riviste
   il 2 gennaio 2027.
 - **Inventati**: gli umarell, i loro ricordi e le transenne.
