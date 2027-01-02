@@ -158,9 +158,14 @@ function toggleDoors() {
   const st = world.stops[G.i], err = G.m.s - (st.s + HALF); if (Math.abs(err) > 8) { message(err < 0 ? T('Mancano {0} m alla fermata', Math.round(-err)) : T('Hai superato la fermata di {0} m', Math.round(err)), 3); if (err > 8) serve(st, err); return; } serve(st, err);
 }
 function serve(st, err) { // apertura porte e valutazione della fermata
-  const p = stopPoints(err, G.left); if (!G.auto) G.res.push(p); G.brake = false; G.m.locked = true; setNotch(-4);
+  const p = stopPoints(err, G.left); if (!G.auto) G.res.push(p); G.brake = false; G.m.locked = true; setNotch(-4); if (st.name === 'Ugo Bassi') reward();
   if (st.end && !G.loop) { finish(); return; } G.open = true; G.openT = 0; sound.doors(true); if (st.end) { if (!G.auto && G.res.length) { const { tot } = total(G), b = best(tot); G.sum = b.isNew ? T('Nuovo record: {0} punti su 100', tot) : b.old === null ? T('{0} punti su 100', tot) : T('{0} punti su 100, record {1}', tot, b.old); } message(G.sum || 'Capolinea', 2.5); sound.say(lang(), T('Capolinea.'), st.say); return; } message(G.auto ? st.name : T(p.prec < 70 ? 'Imprecisa, {0} m: {1} punti' : p.punt < 100 ? 'In ritardo, {0} m: {1} punti' : p.prec >= 95 ? 'Perfetta, {0} m: {1} punti' : 'Buona, {0} m: {1} punti', num(Math.abs(err)), p.tot), 2.5); sound.say(lang(), '', st.say);
 }
+// L'umarell si apre con una parola chiave, ricordata dal telefono. È un gioco, non una protezione: chi legge il codice la trova.
+const PAROLA = 'Lavor', same = v => v?.trim().toLowerCase() === PAROLA.toLowerCase(); let free = false; // free: sbloccato anche se il telefono non ricorda niente
+const known = () => { try { return free || same(localStorage.getItem('umarell')); } catch { return free; } }, unlock = () => { free = true; try { localStorage.setItem('umarell', PAROLA); } catch { /* vale per questa volta */ } };
+// chi arriva in via Ugo Bassi, guidando o da passeggero, la riceve in premio, una volta sola
+let prizeT = 0; function reward() { if (known()) return; unlock(); $('segreta').textContent = PAROLA; $('premio').hidden = false; clearTimeout(prizeT); prizeT = setTimeout(() => { $('premio').hidden = true; }, 20000); }
 // al capolinea il tram non gira: si cambia cabina e si riparte sull'altro binario, e così via senza fine
 function turn() { G.turning = true; curtain(() => { if (!G) return; const { auto, ride } = G; look = { x: 0, y: 0 }; if (time === 'ora') setTime(time); newGame(auto, ride, -world.dir); }); }
 const sipario = new Sipario($('sipario')); let busy = false; async function curtain(change, stage) { while (busy) await new Promise(r => setTimeout(r, 100)); busy = true; try { await sipario.swap(change, stage); } finally { busy = false; } }
@@ -257,7 +262,7 @@ function watch(dt) {
 }
 let dialect = false; // in che lingua parlano: la propria o il bolognese
 function say(L) { // una riga sola: in italiano la versione alla bolognese, in inglese la traduzione, e a richiesta il dialetto
-  const it = lang() === 'it', b = $('battuta'), p = $('parlata'); p.textContent = dialect ? T('In italiano') : T('In dialetto'); if (!L) return; b.textContent = dialect ? L.dia : it ? L.pop : T(L.it); b.lang = dialect ? 'egl' : lang();
+  const it = lang() === 'it', b = $('battuta'), p = $('parlata'); p.textContent = dialect ? T('In italiano') : T('In dialetto'); $('si').textContent = dialect ? 'Sé, andän' : T('Sì, andiamo'); $('no').textContent = dialect ? 'Nå, a stän qué' : T('No, stiamo qui'); if (!L) return; b.textContent = dialect ? L.dia : it ? L.pop : T(L.it); b.lang = dialect ? 'egl' : lang();
 }
 function bubble() { // il fumetto sta sopra chi parla; se è fuori vista scende in basso, senza punta
   const u = uma(), box = $('dice'); if (!u.line || box.hidden) return; const at = u.mouth(camera), w = box.offsetWidth, h = box.offsetHeight, m = 10; box.classList.toggle('lontano', !at);
@@ -309,7 +314,6 @@ function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.set
 
 // ------------------------------------------------------------ comandi
 let closeMenu = () => { }, umarell = () => { };
-const PAROLA = 'lavor'; // apre l'umarell, in minuscolo
 function bind() {
   const manual = () => { if (G?.auto) { G.auto = false; $('auto').setAttribute('aria-pressed', false); message('Ora guidi tu', 1.5); } };
   const L = $('lev'), drag = e => { const b = L.querySelector('.slot').getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)); manual(); setNotch(Math.round(NOTCH_MAX - f * (NOTCH_MAX - NOTCH_MIN))); };
@@ -323,15 +327,14 @@ function bind() {
   const sitAt = v => { seat = v; view = { fuori: 'inseguimento', alto: 'dall’alto' }[v] || 'posto'; // le viste esterne sono solo di chi viaggia
     look = { x: 0, y: 0 }; const u = G?.guide; if (u && view === 'posto') { u.k = seatK = v === 'sx' ? 1 : -1; u.x = u.k * AHEAD(); u.y = .07; u.lean = u.k; u.pause(); } markSeat(); }; for (const b of $('seats').querySelectorAll('[data-seat]')) b.addEventListener('click', () => sitAt(b.dataset.seat));
   const go = (auto, ride = false) => { if (busy) return; sound.start(); $('start').hidden = true; curtain(async () => { const at = { indipendenza: 1962, stalingrado: 290, fiera: -1509, sanfelice: 4405 }[picked('from')]; if (world.line.wanted(at).some(t => !world.line.live.get(t.k)?.fur)) await world.line.ready(at); world.tram.visible = true; otherS = null; if (time === 'ora') setTime(time); mode = 'game'; view = ride ? 'posto' : 'cabina'; look = { x: 0, y: 0 }; if (ride) sitAt('sx'); $('desk').hidden = ride; $('seats').hidden = !ride; $('end').hidden = true; $('hud').hidden = false; closeMenu(); both = false; newGame(auto, ride); $('cam').hidden = $('auto').hidden = ride; resize(); }); };
-  $('drive').onclick = () => go(false); $('sit').onclick = () => go(true, true); $('off').onclick = $('again').onclick = async () => { if (busy) return; closeMenu(); await curtain(() => { nowText(); fetchWeather(); $('hud').hidden = true; if (mode === 'umarell') { uma().stop(); $('dice').hidden = $('andoma').hidden = $('parlata').hidden = true; $('hud').classList.remove('umarell'); world.other.visible = true; } mode = 'title'; G = null; world.cab.g.visible = false; world.tram.visible = false; $('end').hidden = true; sound.update(0, 0, 0); }, true); $('start').hidden = false; };
+  $('drive').onclick = () => go(false); $('sit').onclick = () => go(true, true); $('off').onclick = $('again').onclick = async () => { if (busy) return; closeMenu(); $('premio').hidden = true; await curtain(() => { nowText(); fetchWeather(); $('hud').hidden = true; if (mode === 'umarell') { uma().stop(); $('dice').hidden = $('andoma').hidden = $('parlata').hidden = true; $('hud').classList.remove('umarell'); world.other.visible = true; } mode = 'title'; G = null; world.cab.g.visible = false; world.tram.visible = false; $('end').hidden = true; sound.update(0, 0, 0); }, true); $('start').hidden = false; };
   umarell = () => { // l'umarell non ha comandi: solo il Menu
     if (busy) return; sound.start(); $('start').hidden = true; return curtain(() => { if (time === 'ora') setTime(time); G = null; otherS = null; mode = 'umarell'; look = { x: 0, y: 0 }; both = false; $('end').hidden = true; $('hud').hidden = false; $('hud').classList.add('umarell'); $('poi').classList.remove('on'); $('desk').hidden = true; $('seats').hidden = true; closeMenu(); world.cab.g.visible = false; world.tram.inside(false); world.tram.visible = true; world.tram.doors(0); uma().start(); say(); $('parlata').hidden = false; resize(); });
   };
-  // L'umarell si apre con una parola chiave, chiesta una volta sola per telefono. È un gioco, non una protezione: chi legge il codice la trova.
-  const KEY = 'umarell', known = () => { try { return localStorage.getItem(KEY) === PAROLA; } catch { return false; } };
   const ask = () => { if (busy) return; if (known()) return umarell(); $('chiave').value = ''; $('sbagliata').textContent = ''; $('parola').hidden = false; $('chiave').focus(); }, leave = () => { $('parola').hidden = true; };
+  $('preso').onclick = () => { $('premio').hidden = true; };
   $('uma').onclick = ask; $('lascia').onclick = leave; $('parola').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') leave(); }; $('parola').onkeyup = e => e.stopPropagation();
-  $('parola').onsubmit = e => { e.preventDefault(); if ($('chiave').value.trim().toLowerCase() !== PAROLA) { $('sbagliata').textContent = T('Mo no! Riprova.'); $('chiave').select(); return; } try { localStorage.setItem(KEY, PAROLA); } catch { } $('chiave').blur(); leave(); umarell(); };
+  $('parola').onsubmit = e => { e.preventDefault(); if (!same($('chiave').value)) { $('sbagliata').textContent = T('Mo no! Riprova.'); $('chiave').select(); return; } unlock(); $('chiave').blur(); leave(); umarell(); };
   $('parlata').onclick = () => { dialect = !dialect; say(uma().line); };
   $('no').onclick = () => uma().answer(false);
   $('si').onclick = () => { const u = uma(); if (busy || !u.asking) return; const to = u.after; u.answer(true); $('andoma').hidden = true; curtain(() => { if (mode !== 'umarell') return; look = { x: 0, y: 0 }; u.go(to); }); };

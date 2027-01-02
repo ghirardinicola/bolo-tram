@@ -81,18 +81,18 @@ const NORD = Math.PI / 2 + .1, GAP = 26; // dove si guarda a riposo in piazza, s
 const DA = [[[0, 'Ècco, l arîva!', 'Ecco, arriva!', 'Ecco che arriva!'], [1, 'Al vén dala Staziån.', 'Viene dalla stazione.', 'Vien dalla stazione.']], [[2, 'Ai n é un èter!', 'Ce n’è un altro!', 'Ce n’è un altro!'], [0, 'Al vén dal Żigànt.', 'Viene dal Nettuno.', 'Vien dal Gigante.']]];
 const PLACES = [
   { eye: [.9, 54], dir: NORD, near: [[.9, 74], [-4, 70]], fence: [1.1, 59.6, 0], giri: 2, storia: TALK.storia,
-    ask: [1, 'Andaggna dal Żigànt?', 'Andiamo dal Nettuno?', 'Andoma dal Gigante?'] },
-  { s: 2887, lat: 7.6, turn: 3.05, rail: 5.7, giri: 2, da: DA, ask: [1, 'Andaggna a San Pîr?', 'Andiamo a San Pietro?', 'Andoma a San Pietro?'], storia: [
+    ask: [1, 'Andaggna dal Żigànt?', 'Andiamo dal Nettuno?', 'Andiamo dal Gigante?'] },
+  { s: 2887, lat: 7.6, turn: 3.05, rail: 5.7, giri: 2, da: DA, ask: [1, 'Andaggna a San Pîr?', 'Andiamo a San Pietro?', 'Andiamo a San Pietro?'], storia: [
     [[0, 'Al canpanéll l é èlt 70 mêter.', 'Il campanile è alto 70 metri.', 'Il campanile è alto 70 metri, ve’!'], [1, 'E däntr ai n é un èter, pió vèc’.', 'E dentro ce n’è un altro, più vecchio.', 'E dentro ce n’è un altro, più vecchio.'], [2, 'L é sänper méi tgnîr quall vèc’.', 'È sempre meglio tenere quello vecchio.', 'È sempre mei tenere quello vecchio.']],
     [[1, 'L albêrg qué l êra un seminèri.', 'L’albergo qui era un seminario.', 'L’albergo qua era un seminario.'], [0, 'E adès ai stà i sgnåuri.', 'E adesso ci stanno i signori.', 'E adesso ci stanno i signori.'], [1, 'Mé ai ò guardè såul al prêzi.', 'Io ho guardato solo il prezzo.', 'Io ho guardato solo il prezzo.']]] },
-  { s: 2374, lat: -7, turn: 1.12, rail: -2.1, giri: 2, da: DA, ask: [1, 'Andaggna da Garibèldi?', 'Andiamo da Garibaldi?', 'Andoma da Garibaldi?'], storia: [
+  { s: 2374, lat: -7, turn: 1.12, rail: -2.1, giri: 2, da: DA, ask: [1, 'Andaggna da Garibèldi?', 'Andiamo da Garibaldi?', 'Andiamo da Garibaldi?'], storia: [
     [[0, 'Garibèldi l é qué dal 1900.', 'Garibaldi è qui dal 1900.', 'Garibaldi è qua dal 1900.'], [1, 'I an litighè tant par savair in duv métterel.', 'Hanno litigato tanto per decidere dove metterlo.', 'Han litigato un bel po’ per dove metterlo.'], [0, 'Mé a l arêv méss pió in là.', 'Io l’avrei messo più in là.', 'Io l’avrei messo più in là.']],
     [[2, 'L’Arèna l êra un teâter al’âria avêrta.', 'L’Arena era un teatro all’aperto.', 'L’Arena era un teatro all’aria aperta.'], [1, 'E s’al piuvêva?', 'E se pioveva?', 'E se pioveva?'], [2, 'Tótt a cà!', 'Tutti a casa!', 'Mo tutti a casa!']]] },
-  { s: 1950, lat: -8, turn: .95, rail: -2.1, giri: 2, da: DA, ask: [1, 'Andaggna ala Muntagnôla?', 'Andiamo alla Montagnola?', 'Andoma alla Montagnola?'], storia: [
+  { s: 1950, lat: -8, turn: .95, rail: -2.1, giri: 2, da: DA, ask: [1, 'Andaggna ala Muntagnôla?', 'Andiamo alla Montagnola?', 'Andiamo alla Montagnola?'], storia: [
     [[0, 'La Muntagnôla l é fâta coi sâs dal castèl ed Galîra.', 'La Montagnola è fatta con le macerie del castello di Galliera.', 'La Montagnola è fatta coi sassi del castello di Galliera.'], [1, 'I l an tirè żå zénc vôlt!', 'L’hanno buttato giù cinque volte!', 'L’han tirato giù cinque volte!'], [2, 'Zénc vôlt? Che bî lavurîr!', 'Cinque volte? Che bei lavori!', 'Cinque volte? Mo che bei lavori!']],
     [[2, 'Äl schèl äli én dal 1896.', 'La scalinata è del 1896.', 'La scala è del 1896.'], [0, 'Vût andèr só?', 'Vuoi salire?', 'Vuoi andar su?'], [2, 'Nå, ai ò mèl a un żnòc’.', 'No, ho male a un ginocchio.', 'No no, c’ho male a un ginocchio.']]] },
 ];
-const STAY = [0, 'Brèv. A stän qué a guardèr i tranvâi.', 'Bravo. Stiamo qui a guardare i tram.', 'Bravo. Stoma chi a guardare i tranvài.'], ANSWER = 30; // secondi per rispondere, poi si resta
+const STAY = [0, 'Brèv. A stän qué a guardèr i tranvâi.', 'Bravo. Stiamo qui a guardare i tram.', 'Bravo. Stiamo qua a guardare i tranvài.'], ANSWER = 30; // secondi per rispondere, poi si resta
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Umarell {
   constructor(scene, { route, back, people }) {
