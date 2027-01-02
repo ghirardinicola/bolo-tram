@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { groundAt, rnd } from './route.js';
 import { Buf, rgb } from './geo.js';
+import { folla, FERMATE, FERMATA, PIAZZA, TELEFONO } from './folla.js';
 
 // Unisce solidi lisci in una geometria sola. uv.x dice quanto il pezzo prende il colore dell'istanza (cappotto, calzoni).
 export class Kit {
@@ -54,21 +55,24 @@ const arm = () => { const K = new Kit(); K.add(lathe([[.03, -.5], [.042, -.49], 
 const thigh = () => { const K = new Kit(); K.add(lathe([[.05, -.45], [.062, -.42], [.082, -.12], [.088, 0], [.05, .05]], 10), W, { tint: 1 }); return K.geometry(); };
 const shin = () => { const K = new Kit(); K.add(ball(8, 6), W, { k: [.056, .056, .054], tint: 1 }); K.add(lathe([[.046, -.4], [.054, -.38], [.06, -.12], [.055, .01]], 10), W, { tint: 1 }); K.add(ball(9, 6), '#2a211c', { at: [.045, -.412, 0], k: [.125, .045, .048] }); K.add(new THREE.BoxGeometry(.235, .022, .088), '#15110f', { at: [.045, -.44, 0] }); return K.geometry(); };
 
+// chi è lontano: una figura sola di poche facce, ferma o a metà passo
+const distant = w => { const K = new Kit(), cy = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n, 1, true); K.add(cy(.18, .2, .62, 6), W, { at: [0, 1.14, 0], k: [.68, 1, 1.2], tint: 1 }); K.add(new THREE.ConeGeometry(.18, .1, 6, 1, true), W, { at: [0, 1.5, 0], k: [.68, 1, 1.2], tint: 1 }); K.add(new THREE.SphereGeometry(1, 6, 4), '#cf9f80', { at: [.015, 1.63, 0], k: [.09, .12, .08] }); K.add(new THREE.SphereGeometry(1, 6, 2, 0, 6.3, 0, 1.5), '#3b2c22', { at: [-.012, 1.65, 0], k: [.105, .12, .095] }); for (const s of [-1, 1]) K.add(cy(.085, .055, .86, 4), '#2b303b', { at: [s * Math.sin(w) * .43, .87 - Math.cos(w) * .43, s * .085], rot: [0, 0, s * w] }); return K.geometry(); };
+
 const COAT = ['#2f4358', '#7c2b28', '#cfc2a8', '#3d4b3c', '#a8773a', '#27282d', '#6f757c', '#8f4f5b', '#d9d5ca', '#4d3b56', '#1f4f52', '#b5563a'], LEG = ['#262a33', '#33415a', '#4b4036', '#1d1e22', '#6d665a', '#55606e'];
 const spot = i => rnd(i, 1) < .55 ? 2.15 + .35 * rnd(i, 11) : 3.35 + .35 * rnd(i, 11); // chi aspetta sta davanti o dietro al portale della fermata, non in mezzo
 export class People {
-  constructor(scene, route, stops, low) {
-    const PZ = low ? 45 : 90, N = (low ? 150 : 280) + PZ, max = this.max = low ? 46 : 130; this.N = N; this.far = low ? 85 : 170; fine = low ? .65 : 1;
+  constructor(scene, route, stops, low, walks) {
+    const max = this.max = low ? 56 : 150, many = this.many = low ? 200 : 480; this.far = low ? 130 : 190; this.close = low ? 24 : 48; this.busy = 1; fine = low ? .65 : 1;
     const mat = tinted(), I = (g, n, m = mat) => { const q = new THREE.InstancedMesh(g, m, n); q.frustumCulled = false; q.castShadow = true; q.setColorAt(0, new THREE.Color()); scene.add(q); return q; };
-    this.body = TYPES.map(t => I(torso(t), Math.ceil(max / 2))); this.arms = I(arm(), max * 2); this.thigh = I(thigh(), max * 2); this.shin = I(shin(), max * 2);
-    if (low) for (const q of [this.arms, this.shin]) q.castShadow = false; this.route = route; this.p = [];
-    for (let i = 0; i < N; i++) {
-      const look = { t: Math.floor(rnd(i, 21) * 6), c: new THREE.Color(COAT[Math.floor(rnd(i, 22) * COAT.length)]), g: new THREE.Color(LEG[Math.floor(rnd(i, 23) * LEG.length)]), h: .93 + .13 * rnd(i, 8), f: rnd(i, 9) * 6 };
-      if (i >= N - PZ) { const g = Math.floor(i / 3); let e = -4 + 82 * rnd(g, 2), n = -92 + 76 * rnd(g, 4); if (i % 5 === 0) { e = -4 + 22 * rnd(i, 2); n = 8 + 40 * rnd(i, 4); } if (n > -44 && n < 40 && e > 15) n = -48 - 40 * rnd(i, 5); if (Math.hypot(e - 5, n + 4) < 9) e -= 13; const walk = rnd(g, 6) > .45; this.p.push({ ...look, e: e + (i % 3) * .75, n: n + (i % 2) * .6, d: rnd(g, 8) * 6.28 + (walk ? 0 : (i % 3) * 2.1), v: walk ? .9 : 0, r: 6 + 10 * rnd(g, 3) }); continue; }
-      const wait = i < stops.length * 7; let s, lat, v = 0, face; if (wait) { const t = stops[i / 7 | 0]; s = t.s - 14 + 30 * rnd(i); lat = t.side * ((t.off || 0) + spot(i)); } else { const g = i >> 1, pair = rnd(g, 31) < .3, j = pair ? g * 2 : i; s = (rnd(j, 2) < .75 ? 1930 + 1000 * rnd(j, 3) : 250 + 1650 * rnd(j, 3)); lat = (rnd(j, 4) < .5 ? -1 : 1); lat *= s > 1930 ? (lat > 0 ? 7.6 : 4.4) + 2.4 * rnd(j, 5) : 12.5 + 1.2 * rnd(j, 5); v = (rnd(j, 6) < .5 ? -1 : 1) * (.9 + .6 * rnd(j, 7)); if (pair) { const talk = rnd(g, 32) < .55; if (talk) { v = 0; face = i % 2 ? Math.PI : 0; s += i % 2 ? .85 : 0; } else lat += i % 2 ? .62 : 0; } } // a due a due: chi chiacchiera e chi passeggia insieme
-      this.p.push({ ...look, s, lat, v, wait, face });
-    }
+    this.body = TYPES.map(t => I(torso(t), Math.ceil(max / 2))); this.arms = I(arm(), max * 2); this.thigh = I(thigh(), max * 2); this.shin = I(shin(), max * 2); this.small = [0, .42].map(w => I(distant(w), many));
+    if (low) for (const q of [this.arms, this.shin, ...this.small]) q.castShadow = false; this.route = route; this.walks = walks; this.p = [];
     this.look = i => ({ t: Math.floor(rnd(i, 21) * 6), c: new THREE.Color(COAT[Math.floor(rnd(i, 22) * COAT.length)]), g: new THREE.Color(LEG[Math.floor(rnd(i, 23) * LEG.length)]), h: .93 + .13 * rnd(i, 8), f: rnd(i, 9) * 6 }); this.low = low;
+    let i = 0; for (const t of stops) { const n = FERMATE[t.name] || FERMATA; for (let k = 0; k < n; k++) { i++; this.p.push({ ...this.look(i), q: rnd(i, 51) * .6, s: t.s - 15 + 30 * rnd(i), lat: t.side * ((t.off || 0) + spot(i)), v: 0, wait: true }); } }
+    for (let k = 0, n = Math.round(PIAZZA * (low ? TELEFONO : 1)); k < n; k++) { // in piazza a gruppi di tre
+      const i = 9000 + k, g = Math.floor(i / 3); let e = -4 + 82 * rnd(g, 2), n = -92 + 76 * rnd(g, 4); if (g % 4 === 0) { e = -4 + 22 * rnd(g, 12); n = 8 + 40 * rnd(g, 14); } if (n > -44 && n < 40 && e > 15) n = -48 - 40 * rnd(g, 5); if (Math.hypot(e - 5, n + 4) < 9) e -= 13; const walk = rnd(g, 6) > .45;
+      this.p.push({ ...this.look(i), q: rnd(g, 51), e: e + (i % 3) * .75, n: n + (i % 2) * .6, d: rnd(g, 8) * 6.28 + (walk ? 0 : (i % 3) * 2.1), v: walk ? .9 : 0, r: 6 + 10 * rnd(g, 3) });
+    }
+    this.p.push(...folla(walks, this.look, low ? TELEFONO : 1));
     const U = new Buf(), dark = rgb('#2b2c33'); U.lathe(0, 1.93, 0, [[.58, 0], [.45, .14], [.2, .25], [.01, .3]], 8, [1, 1, 1]); U.cyl(0, 1.25, 0, .012, .012, .95, 4, dark);
     this.umb = new THREE.InstancedMesh(U.mesh(null).geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide }), max); this.umb.frustumCulled = false; this.umb.visible = false; this.umb.setColorAt(0, new THREE.Color()); scene.add(this.umb); this.uc = ['#1f2a3c', '#7b1f1c', '#22242a', '#30543f', '#c9a227', '#54708f'].map(c => new THREE.Color(c));
     this.d = new THREE.Object3D(); this.d.rotation.order = 'YXZ'; this.t = 0; this.eye = new THREE.Vector3();
@@ -79,16 +83,25 @@ export class People {
     for (const t of stops) for (let k = 0; k < 6; k++) { i++; this.p.push({ ...this.look(i), key, s: t.s - 14 + 30 * rnd(i), lat: t.side * spot(i), v: 0, wait: true }); }
     for (let k = 0; k < N; k++) { i++; this.p.push({ ...this.look(i), key, walk, lo: a, hi: b, s: a + (b - a) * rnd(i, 3), lat: 0, w: rnd(i, 4) < .5 ? 1 : 2, o: 1.1 * rnd(i, 5) - .3, v: (rnd(i, 6) < .5 ? -1 : 1) * (.9 + .6 * rnd(i, 7)) }); }
   }
+  slim() { this.max = Math.max(24, Math.round(this.max * .7)); this.many = Math.max(90, Math.round(this.many * .7)); this.close *= .8; this.far = Math.max(90, this.far * .85); } // se il gioco rallenta se ne disegnano di meno
   drop(key) { this.p = this.p.filter(p => p.key !== key); }
-  update(dt, eye) {
-    if (eye) this.eye.copy(eye); this.t += dt; const d = this.d, E = this.eye, nb = TYPES.map(() => 0); let n = 0, nu = 0;
+  // dir: dove guarda la telecamera, per non disegnare chi le sta alle spalle
+  update(dt, eye, dir) {
+    if (eye) this.eye.copy(eye); this.t += dt; const d = this.d, E = this.eye, nb = TYPES.map(() => 0); let n = 0, nu = 0; const ns = [0, 0], es = this.walks ? this.route.locate(E.x, -E.z).s : 0, F = dir && Math.hypot(dir.x, dir.z) > .5 ? dir : null;
     this.p.forEach((p, i) => {
+      if (p.q > this.busy && p.to === undefined) { p.hid = true; return; } p.hid = false;
       let a, h; if (p.e !== undefined) { const w = Math.sin(this.t * p.v / p.r + p.f); a = { e: p.e + Math.cos(p.d) * w * p.r * .4, n: p.n + Math.sin(p.d) * w * p.r * .4 }; h = p.d + (Math.cos(this.t * p.v / p.r + p.f) < 0 ? Math.PI : 0); }
       else if (p.walk && p.to === undefined) { p.s += p.v * dt; if (p.s > p.hi) p.s = p.lo; if (p.s < p.lo) p.s = p.hi; const q = (p.s - p.walk[0][0]) / 10, j = Math.max(0, Math.min(p.walk.length - 2, Math.floor(q))), A = p.walk[j][p.w], B = p.walk[j + 1][p.w]; p.hid = !A || !B || Math.abs(A - B) > 60; if (p.hid) { p.lat = 99; return; } p.lat = (A + (B - A) * (q - j)) / 10 + (p.w === 1 ? p.o : -p.o); a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.v < 0 ? Math.PI : 0); }
       else if (p.to !== undefined) { const g = p.to - p.lat, k = Math.sign(g) * Math.min(Math.abs(g), p.sp * dt); p.lat += k; p.go = k !== 0; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dx, -a.dn) + (g < 0 || (!k && p.lat < 0) ? Math.PI : 0); }
-      else { p.s += p.v * dt; if (p.s > 2940) p.s = 1930; if (p.s < 200) p.s = 1900; a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.wait ? -Math.sign(p.lat) * 1.57 : p.face ?? (p.v < 0 ? Math.PI : 0)); }
+      else { // in fondo al suo tratto ognuno torna indietro, così ogni posto tiene la sua gente
+        if (p.v) { p.s += p.v * dt; if (p.s > p.hi) { p.s = p.hi; p.v = -Math.abs(p.v); } if (p.s < p.lo) { p.s = p.lo; p.v = Math.abs(p.v); } }
+        if (Math.abs(p.s - es) > this.far * 1.5 && p.to === undefined) { p.hid = true; return; }
+        if (p.via || p.port) { const sd = p.via || p.port.sd, w = p.via ? this.walks.via(p.s, sd, p.o) : this.walks.sotto(p.port, p.s, p.o); if (!w) { p.hid = true; p.lat = 0; return; } const to = sd * (w + (p.via ? -p.side : p.side * .7)), g = to - p.lat; p.lat = !p.lat || Math.abs(g) > 4 ? to : p.lat + Math.sign(g) * Math.min(Math.abs(g), .7 * dt); }
+        a = this.route.at(p.s, p.lat); h = Math.atan2(a.dn, a.dx) + (p.wait ? -Math.sign(p.lat) * 1.57 : p.face ?? (p.v < 0 ? Math.PI : 0)); }
       const K = this.keep; if (K && Math.min(Math.hypot(a.e - K[0], a.n - K[1]), Math.hypot(a.e - K[2], a.n - K[3])) < 2.6) return; // nessuno attraversa gli umarell
-      if (Math.abs(a.e - E.x) + Math.abs(a.n + E.z) > this.far * 1.3 || Math.hypot(a.e - E.x, a.n + E.z) > this.far || n >= this.max || nb[p.t] >= this.body[p.t].instanceMatrix.count) return;
+      if (Math.abs(a.e - E.x) + Math.abs(a.n + E.z) > this.far * 1.3 || Math.hypot(a.e - E.x, a.n + E.z) > this.far || F && (a.e - E.x) * F.x + (-a.n - E.z) * F.z < -5) return;
+      if (p.to === undefined && (Math.hypot(a.e - E.x, a.n + E.z, E.y - 1.6) > this.close || n >= this.max || nb[p.t] >= this.body[p.t].instanceMatrix.count)) { const k = p.v && !p.wait && Math.sin(this.t * 5.2 * Math.abs(p.v) + p.f) > 0 ? 1 : 0; if (ns[k] >= this.many) return; d.position.set(a.e, groundAt(this.route, a.e, a.n) + (p.wait ? .28 : 0), -a.n); d.rotation.set(0, h, 0); d.scale.setScalar(p.h); d.updateMatrix(); this.small[k].setMatrixAt(ns[k], d.matrix); this.small[k].setColorAt(ns[k]++, p.c); return; }
+      if (n >= this.max) n = this.max - 1;
       const run = p.to !== undefined, still = run ? !p.go : p.wait || !p.v, v = run ? Math.max(1.4, p.sp) : Math.abs(p.v), ph = this.t * (run ? 5 : 5.2) * Math.min(v, 2.2) + p.f, A = still ? 0 : run ? .62 : .42, H = p.h;
       const bob = still ? Math.sin(this.t * 1.3 + p.f) * .004 : Math.abs(Math.cos(ph)) * .03 - .03, y = groundAt(this.route, a.e, a.n) + (p.wait ? .28 : 0) + bob * H, co = Math.cos(h), si = Math.sin(h);
       const put = (m, j, x, yy, z, rz, rx = 0, k = 1) => { d.position.set(a.e + (co * x + si * z) * H, y + yy * H, -(a.n + (si * x - co * z) * H)); d.rotation.set(rx, h, rz); d.scale.setScalar(H * k); d.updateMatrix(); m.setMatrixAt(j, d.matrix); };
@@ -100,6 +113,6 @@ export class People {
       }
       if (umb) { put(this.umb, nu, .3, 0, .12, 0); this.umb.setColorAt(nu++, this.uc[i % 6]); } n++;
     });
-    const end = (m, c) => { m.count = c; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }; this.body.forEach((m, i) => end(m, nb[i])); for (const m of [this.arms, this.thigh, this.shin]) end(m, n * 2); end(this.umb, nu);
+    const end = (m, c) => { m.count = c; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }; this.body.forEach((m, i) => end(m, Math.min(nb[i], m.instanceMatrix.count))); this.small.forEach((m, k) => end(m, ns[k])); for (const m of [this.arms, this.thigh, this.shin]) end(m, n * 2); end(this.umb, nu);
   }
 }

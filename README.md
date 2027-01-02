@@ -37,6 +37,8 @@ La vista "cabina e lato" ha uno spazio suo: una colonna in orizzontale, una fasc
 In alto si leggono i secondi e i metri che mancano alla fermata. Ogni fermata vale 100 punti, 60 per la precisione dell'arresto e 40 per l'orario; il punteggio della corsa è la media.
 Si perdono punti oltre il limite di velocità, con le frenate d'emergenza e se non si suona a un pedone sui binari: in quel caso il tram frena da solo fino a fermarsi. Il record resta salvato nel browser. Con la guida automatica non si fanno punti.
 
+**La gente** cambia da un posto all'altro, con l'ora di Bologna e con il tempo: le quantità sono nella tabella `ZONE` di `src/folla.js`, posto per posto.
+
 **Da passeggero** si sceglie il finestrino, a sinistra o a destra, o una vista esterna, da fuori o dall’alto, e il tram va da solo. Lo sguardo gira da solo
 verso i monumenti e sotto compare una didascalia da guida turistica; trascinando ci si guarda intorno fino alla tappa dopo. Le tappe sono in `src/guida.js`. È ancora in sviluppo.
 

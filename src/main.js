@@ -8,6 +8,7 @@ import { buildLandmarks } from './landmarks.js';
 import { buildStops, buildPlanters, facing } from './stops.js';
 import { buildCatenary, buildTrees, buildFurniture, buildSky, Traffic, Rain } from './street.js';
 import { People } from './people.js';
+import { Marciapiedi, ingiro } from './folla.js';
 import { Line, buildOver } from './line.js';
 import { Rich, FROM, TO } from './rich.js';
 import { T, lang, setLang, page } from './lang.js';
@@ -77,7 +78,7 @@ const picked = n => document.querySelector(`[name=${n}]:checked`)?.value || 'ind
 function setTime(k) {
   time = k; const t = weather(k === 'ora' ? nowLight() : TIMES[k]), wet = t.kind === 'pioggia', a = t.az * Math.PI / 180, e = t.el * Math.PI / 180, d = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e)), u = world.sky.u;
   world.sun = d; sunL.color.set(t.sun); sunL.intensity = t.si; hemi.color.set(t.hemi[0]); hemi.groundColor.set(t.hemi[1]); hemi.intensity = t.hemi[2]; renderer.toneMappingExposure = t.exp; uniforms.uNight.value = t.night;
-  u.top.value.set(t.top); u.hor.value.set(t.hor); u.sun.value.copy(d); u.sunC.value.setRGB(...t.glow); u.cloud.value = t.cloud; u.over.value = t.over; scene.fog.color.set(t.hor); if (t.night > .9) scene.fog.color.multiplyScalar(.5); scene.fog.far = t.far; scene.fog.near = t.far * .1; world.rain.set(t.kind === 'nebbia' ? null : t.kind, t.night); world.people.umb.visible = !!t.kind && t.kind !== 'nebbia'; sound.raining = wet; world.wet = wet; world.kind = t.kind;
+  u.top.value.set(t.top); u.hor.value.set(t.hor); u.sun.value.copy(d); u.sunC.value.setRGB(...t.glow); u.cloud.value = t.cloud; u.over.value = t.over; scene.fog.color.set(t.hor); if (t.night > .9) scene.fog.color.multiplyScalar(.5); scene.fog.far = t.far; scene.fog.near = t.far * .1; world.rain.set(t.kind === 'nebbia' ? null : t.kind, t.night); world.people.busy = ingiro(k === 'ora' ? +new Date().toLocaleString('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit' }) % 24 : k === 'notte' ? 23 : 12, t.kind); world.people.umb.visible = !!t.kind && t.kind !== 'nebbia'; sound.raining = wet; world.wet = wet; world.kind = t.kind;
   for (const m of Object.values(world.ground)) { m.userData.r ??= m.roughness; m.roughness = wet ? .22 : m.userData.r; m.metalness = wet ? .12 : 0; m.color.set(wet ? '#8d9296' : t.kind === 'neve' ? '#f4f6f8' : '#fff'); }
   world.fur.halo.material.opacity = world.fur.small.material.opacity = t.night; world.fur.pool.visible = t.night > .5; world.line.setNight(t.night); world.fur.pool.material.opacity = .42; lampL.intensity = t.night > .5 ? 160 : 0; world.rich.light(t.night, wet, t.hor); world.tram.night(t.night); world.other.night(t.night); for (const m of signMats) m.emissiveIntensity = .08 + .6 * t.night;
   world.sky.mesh.position.set(0, 0, 0); const pm = new THREE.PMREMGenerator(renderer), sc = new THREE.Scene(); scene.remove(world.sky.mesh); sc.add(world.sky.mesh); const rt = pm.fromScene(sc, 0, .1, 9000); scene.add(world.sky.mesh); world.env?.dispose(); world.env = rt; scene.environment = rt.texture; scene.environmentIntensity = .45; pm.dispose(); shadowAt = null;
@@ -193,7 +194,7 @@ function crossing() {
   const m = G.m, c = G.cross; if (!c) {
     if (G.open || m.v < 3 || m.s < G.nextCross || Math.abs(world.stops[G.i].s + HALF - m.s) < 85) return;
     const at = onRoute(m.s), L = world.dir > 0 ? 0 : world.route.locate(...(({ e, n }) => [e, n])(world.back.at(m.s + Math.max(48, stopping(m.v) + m.v * 4) + 16))).lat, far = p => (p.s - at) * world.dir, lo = Math.max(48, stopping(m.v) + m.v * 4);
-    const p = world.people.p.filter(p => far(p) > lo && far(p) < lo + 32 && !p.wait && p.to === undefined && Math.abs(p.lat) < 11).sort((a, b) => Math.abs(a.lat - L) - Math.abs(b.lat - L))[0]; if (!p) return;
+    const p = world.people.p.filter(p => far(p) > lo && far(p) < lo + 32 && !p.wait && !p.hid && !p.port && p.v && p.to === undefined && Math.abs(p.lat) < 11).sort((a, b) => Math.abs(a.lat - L) - Math.abs(b.lat - L))[0]; if (!p) return;
     G.cross = { p, home: p.lat, done: false }; p.to = L + .35 * Math.sign(p.lat - L); p.sp = 2.6; if (!G.ride) message('Suona la campana!', 2.5); $('bell').classList.add('hot'); return;
   }
   const d = (c.p.s - onRoute(m.s)) * world.dir; if (!c.done && G.auto && d < 42) ring(); if (!c.done && d < stopping(m.v)) { c.done = true; if (!G.auto) { G.hit++; G.brake = m.v > 0; } c.p.to = c.home; c.p.sp = 6.5; message('Frenata d’emergenza: suona prima!', 2.5); $('bell').classList.remove('hot'); }
@@ -288,20 +289,20 @@ function sideView() {
 }
 
 // ------------------------------------------------------------ ciclo
-let warm = 0, acc = 0, frames = 0, slow = 0, otherS = null, fn = 0;
+const ahead = new THREE.Vector3(); let warm = 0, acc = 0, frames = 0, slow = 0, otherS = null, fn = 0;
 function frame(t) {
   const raw = (t - last) / 1000 || 0; last = t; if (!document.hidden) step(Math.min(.1, raw), t, raw); requestAnimationFrame(frame);
 }
 function step(dt, t, raw = dt) {
   if (mode === 'title' && warm++ > 2) return; // dietro il sipario la città aspetta ferma: basta averla disegnata una volta
   if (mode === 'game' && !paused) { simulate(dt); } if (mode === 'finale') flyT += dt; if (mode === 'umarell') watch(dt);
-  const s = G ? G.m.s : mode === 'umarell' ? uma().s0 : -999, rs = G ? onRoute(s) : s, fore = !G || world.dir > 0, span = fore ? rs : rs - 29; if (G) world.line.update(rs); const mid = !G || (rs > -900 && rs < 4200); world.core.visible = mid; if (mid) world.traffic.update(dt, span, LENGTH); world.line.traffic(dt, span, LENGTH); world.people.update(dt, camera.position); world.rain.update(dt);
+  const s = G ? G.m.s : mode === 'umarell' ? uma().s0 : -999, rs = G ? onRoute(s) : s, fore = !G || world.dir > 0, span = fore ? rs : rs - 29; if (G) world.line.update(rs); const mid = !G || (rs > -900 && rs < 4200); world.core.visible = mid; if (mid) world.traffic.update(dt, span, LENGTH); world.line.traffic(dt, span, LENGTH); world.people.update(dt, camera.position, side.on ? null : camera.getWorldDirection(ahead)); world.rain.update(dt);
   // il tram che arriva in senso opposto riparte sempre davanti a noi, sul binario che non usiamo
   if (mode !== 'umarell') { const own = world.route.at(G ? rs : 2900), rail = fore ? world.back : world.route, at = fore ? rail.locate(own.e, own.n).s : rs; otherS = (otherS ?? at - 300) + dt * 7.5; if (otherS > Math.min(at + 160, rail.length - 40) || otherS < at - 1200) otherS = Math.max(60, at - 850); world.other.place(rail, otherS, 1, x => { const p = rail.at(x); return groundAt(world.route, p.e, p.n); }); }
   if (G) { world.tram.place(world.path, s); world.cab.place(world.path, s); world.tram.doors(G.open || G.done ? world.stops[G.i]?.side || -1 : 0); sound.update(mode === 'game' ? G.m.v : 0, G.m.a, world.path.curvature(s) * 18); if (mode === 'game') { hud(raw); if (G.guide && !paused) guideStep(dt); } }
   layout(); camDt = raw; placeCamera(t); if (!out.at) out.view = ''; world.sky.follow(camera.position); if (!low || fn++ % 2 === 0) shadows(); if (mode === 'umarell') bubble(); world.rich.frame(camera, [world.cab.g, world.rain.mesh]); renderer.setViewport(pane.x, 0, pane.w, innerHeight); renderer.render(scene, camera); sideView();
   // se il dispositivo fatica si abbassa la risoluzione, poi si tolgono le ombre
-  acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (world.rich.on && world.rich.fx) world.rich.fx = false; else if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
+  acc += dt; frames++; if (acc > 2) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 26 && !fixed) { if (world.rich.on && world.rich.fx) world.rich.fx = false; else if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); world.people.slim(); } else { side.every = 3; if (++slow === 3) sunL.castShadow = false; } } }
 }
 let paused = false, fixed = false;
 function resize() { side.box = null; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); pane.x = 0; pane.w = innerWidth; side.on = false; $('sidebox').hidden = true; $('hud').classList.remove('side', 'solo'); camera.aspect = innerWidth / innerHeight; if (!$('hud').hidden) deskH = G?.ride ? 60 : $('desk').offsetHeight; camera.updateProjectionMatrix(); }
@@ -363,7 +364,7 @@ async function boot() {
   world.returns = [home(bassi, -1), home(duomo, -1), home(named('Indipendenza · 8 Agosto'), 1), home(world.mouth, -1, { end: true })];
   world.poiB = [...POI.filter(p => p[0] > 1940 && p[0] < UGO && ![2020, 2110, 2815].includes(p[0])).map(p => [Math.min(p[0] + 110, 3270), p[1], p[2]]), [3010, 'Piazza del Nettuno', 'A sinistra. Il Nettuno del Giambologna, Palazzo d’Accursio e San Petronio.']].map(([s, ...p]) => [onBack(s), ...p]).sort((a, b) => a[0] - b[0]);
   buildStops(scene, route, real, M, back); buildPlanters(core, route, back, M); buildCatenary(scene, route, back, real, route.start, inner[4].s - 22, M); buildCatenary(scene, route, back, real, 4440, route.length, M); buildOver(scene, data.linea.over, M); buildTrees(core, route, data.furniture.trees, low); world.fur = buildFurniture(core, route, data.furniture, M, lanterns, city.fronts); world.life = buildLife(core, data, route, back, city.fronts, M); await prog(95);
-  world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, [...inner, ...facing(route, back)], low); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0, roofs: world.roofs }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
+  world.traffic = new Traffic(core, route, data.furniture.cars); world.people = new People(scene, route, [...inner, ...facing(route, back)], low, new Marciapiedi(route, back, city.fronts, world.roofs)); world.line = new Line({ scene, route, back, M, ground: gr, list: data.linea.tratti, people: world.people, stops: real, low, dark: 0, roofs: world.roofs }); world.tram = new TramBody(scene); world.other = new TramBody(scene); world.cab = new Cab(scene); world.cab.g.visible = false; world.tram.visible = false;
   // dettagli della strada: accesi da soli sul computer, sul telefono solo se richiesti
   world.rich = new Rich({ root: scene, scene: core, renderer, route, back, M, ground: gr.mats, fronts: [...city.fronts, ...city.sides], shops: data.furniture.shops, life: world.life, sun: sunL, low, old: new Set(signMeshes.filter(m => { const s = route.locate(m.position.x, -m.position.z).s; return s > FROM && s < TO; })) });
   const wish = saved() ?? (matchMedia('(pointer:coarse)').matches ? 'no' : 'si'); if (wish === 'si') await world.rich.set(true).catch(e => console.warn('dettagli', e)); richLabel();
