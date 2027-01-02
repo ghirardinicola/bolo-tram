@@ -20,5 +20,9 @@ export class Sound {
   tone(f, t0, len, vol, type = 'sine') { const c = this.c; if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g).connect(this.out); o.start(t); o.stop(t + len); }
   bell() { for (const d of [0, .24]) for (const [f, v, l] of [[1180, .2, .9], [2790, .1, .5], [3960, .05, .3]]) this.tone(f, d, l, v); }
   doors(open) { for (let i = 0; i < (open ? 2 : 4); i++) this.tone(open ? [660, 880][i] : 980, i * .2, .18, .07, 'triangle'); const c = this.c; if (!c) return; const s = c.createBufferSource(), g = c.createGain(), b = c.createBiquadFilter(); s.buffer = this.nb; b.type = 'bandpass'; b.frequency.value = 900; g.gain.setValueAtTime(.09, c.currentTime + .4); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + 1.5); s.connect(b).connect(g).connect(this.out); s.start(c.currentTime + .4); s.stop(c.currentTime + 1.6); }
-  say(text) { if (this.m || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT'; u.rate = .96; const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('it')); if (!v && speechSynthesis.getVoices().length) return; if (v) u.voice = v; u.volume = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { } }
+  say(l, intro, name = '') { // l'annuncio nella lingua scelta, il nome della fermata sempre con la voce italiana se c'è
+    const S = window.speechSynthesis; if (this.m || !S) return;
+    try { const V = S.getVoices(), voice = k => V.find(v => v.lang.toLowerCase().startsWith(k)); S.cancel();
+      for (const [text, k] of l === 'it' ? [[`${intro} ${name}`.trim(), 'it']] : [[intro, l], [name, voice('it') || !V.length ? 'it' : l]]) { if (!text) continue; const v = voice(k); if (!v && V.length) continue; const u = new SpeechSynthesisUtterance(text); u.lang = k === 'it' ? 'it-IT' : 'en-GB'; if (v) u.voice = v; u.rate = .96; u.volume = .8; S.speak(u); } } catch { }
+  }
 }
