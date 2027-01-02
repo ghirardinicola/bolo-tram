@@ -50,7 +50,7 @@ function nowLight(d = new Date()) {
   const o = s.el < 2 ? mixT(N, T, c(s.el, -9, 2)) : mixT(T, D, c(s.el, 3, 20)); if (s.el > -3) { o.az = s.az; o.el = Math.max(4, s.el); } else { o.az = N.az; o.el = N.el; } return o;
 }
 function weather(t) { // nuvole, pioggia, neve e nebbia sopra la luce scelta
-  const w = sky === 'pioggia' ? { cloud: 1, kind: 'pioggia' } : sky === 'reale' && wx ? wx : { cloud: 0 }, c = Math.max(w.cloud, w.kind ? .95 : 0) ** 1.6, day = 1 - t.night, o = { ...t, over: Math.min(1, c * 1.25), kind: w.kind, far: w.kind === 'nebbia' ? 420 : w.kind ? 1500 : 3600 };
+  const w = sky === 'pioggia' ? { cloud: 1, kind: 'pioggia' } : sky === 'reale' ? wx || { cloud: .5 } : { cloud: 0 }, c = Math.max(w.cloud, w.kind ? .95 : 0) ** 1.6, day = 1 - t.night, o = { ...t, over: Math.min(1, c * 1.25), kind: w.kind, far: w.kind === 'nebbia' ? 420 : w.kind ? 1500 : 3600 };
   if (c > .05) { const g = mixC('#14171f', '#a9b2b8', day), h = mixC('#22242c', '#c3c9cc', day); o.top = mixC(t.top, g, c * .95); o.hor = mixC(t.hor, h, c * .9); o.si = t.si * (1 - .86 * c); o.cloud = Math.max(t.cloud, c * .5) * (1 - .4 * c); o.glow = t.glow.map(v => v * (1 - .9 * c)); o.hemi = [mixC(t.hemi[0], '#c9d0d6', c * .7), mixC(t.hemi[1], '#8f8a86', c * .6), t.hemi[2] * (1 + .05 * c)]; } return o;
 }
 const WMO = k => k === 0 ? 'sereno' : k <= 2 ? 'poco nuvoloso' : k === 3 ? 'coperto' : k === 45 || k === 48 ? 'nebbia' : (k >= 71 && k <= 77) || k === 85 || k === 86 ? 'neve' : k >= 95 ? 'temporale' : k >= 51 ? 'pioggia' : 'variabile';
@@ -203,7 +203,7 @@ function placeCamera(t) {
     const at = view === 'posto' ? seat : 'sx', k = at === 'sx' ? 1 : -1, up = at === 'su', g = world.tram.s[up ? 0 : 2]; camera.fov = P ? 82 : 66; camera.position.set(up ? 1.25 : -.5, up ? 1.98 : 1.62, up ? 0 : -k * .7).applyEuler(g.rotation).add(g.position); camera.position.y += Math.sin(s * 1.9) * .005 * Math.min(1, G.m.v / 8);
     camera.rotation.set(look.y + (up ? .02 : .13), g.rotation.y - Math.PI / 2 + look.x + (up ? 0 : k * (P ? .5 : .6)), 0, 'YXZ'); world.cab.g.visible = false; camera.updateProjectionMatrix(); return;
   }
-  if (cab) { const g = world.cab.g; camera.position.set(-1.05, 2.16, 0).applyEuler(g.rotation).add(g.position); camera.position.y += Math.sin(s * 1.9) * .004 * Math.min(1, G.m.v / 8); camera.rotation.set(look.y - .035 + g.rotation.z, g.rotation.y - Math.PI / 2 + look.x, 0, 'YXZ'); }
+  if (cab) { const g = world.cab.g; world.cab.fit(camera, pane.w, innerHeight); camera.position.set(-1.05, 2.16, 0).applyEuler(g.rotation).add(g.position); camera.position.y += Math.sin(s * 1.9) * .004 * Math.min(1, G.m.v / 8); camera.rotation.set(look.y - .035 + g.rotation.z, g.rotation.y - Math.PI / 2 + look.x, 0, 'YXZ'); }
   else { const hi = view !== 'inseguimento', back = hi ? 62 : 47, c = r.at(s - 16), b = r.at(s - back), h = Math.atan2(c.n - b.n, c.e - b.e) + look.x, R = hi ? 48 : 30, y = (hi ? 38 : 6.5) * (1 + look.y * -1.2); camera.position.set(c.e - Math.cos(h) * R, Math.max(1.5, y) + hump(s - 16), -(c.n - Math.sin(h) * R)); camera.lookAt(c.e, hump(s - 16) + (hi ? 2 : 3.6), -c.n); }
   camera.updateProjectionMatrix();
 }
