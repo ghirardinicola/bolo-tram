@@ -48,7 +48,7 @@ insegne, targhe e nomi delle fermate restano in italiano, come nella realtà.
 
 ## Cosa è reale e cosa no
 
-Al ritorno le banchine di Piazza Maggiore e Ugo Bassi sull'altro binario sono approssimate: nei dati c'è una sola posizione per fermata.
+Al ritorno le banchine di Piazza Maggiore e Ugo Bassi sono dove le mette OpenStreetMap; lunghezza e arredo sono approssimati.
 
 Reale, da [OpenStreetMap](https://www.openstreetmap.org/copyright) tramite [Overture Maps](https://overturemaps.org/)
 (release 2026-12-16): tracciato dei binari, posizione delle fermate, pianta degli edifici, portici, strade, alberi,
