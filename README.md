@@ -1,7 +1,9 @@
 # BoloTram
 
 Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida lungo via dell'Indipendenza e via Ugo Bassi,
-passando davanti al Nettuno.
+passando davanti al Nettuno, e al capolinea si torna indietro sull'altro binario, in un giro senza fine.
+
+Il gioco si apre su un sipario: si sceglie fra autista e passeggero. L'umarell arriverà.
 
 Il resto della Linea Rossa, da Fiera Michelino a Emilio Lepido (12 km e 24 fermate), è nel codice ma non nel gioco pubblico:
 si apre aggiungendo `?linea` all'indirizzo.
@@ -35,7 +37,7 @@ La vista "cabina e lato" ha uno spazio suo: una colonna in orizzontale, una fasc
 Se un pedone sta per attraversare, la campana lo fa fermare e conta nel punteggio.
 
 **Da passeggero** si sceglie il finestrino, a sinistra o a destra, o una vista esterna, da fuori o dall’alto, e il tram va da solo, con qualche
-racconto in più sui palazzi.
+racconto in più sui palazzi. Il ritorno ha i suoi racconti, con destra e sinistra scambiate.
 
 **Dettagli della strada** (insegne, vetrine, dehors, selciato in rilievo) sono accesi da soli sul computer e spenti sul telefono;
 si cambiano dal Menu e la scelta resta memorizzata. Coprono via dell'Indipendenza e via Ugo Bassi. Sul computer
@@ -45,6 +47,8 @@ aggiungono ombre più fini e riflessi sulle vetrine e sulla strada bagnata, che 
 insegne, targhe e nomi delle fermate restano in italiano, come nella realtà.
 
 ## Cosa è reale e cosa no
+
+Al ritorno le banchine di Piazza Maggiore e Ugo Bassi sull'altro binario sono approssimate: nei dati c'è una sola posizione per fermata.
 
 Reale, da [OpenStreetMap](https://www.openstreetmap.org/copyright) tramite [Overture Maps](https://overturemaps.org/)
 (release 2026-12-16): tracciato dei binari, posizione delle fermate, pianta degli edifici, portici, strade, alberi,
