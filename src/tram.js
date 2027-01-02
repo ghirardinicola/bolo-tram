@@ -111,7 +111,7 @@ let SEAT; function room(len, head, id) {
       for (let j = 0; j <= n; j++) B.box(x0 + w * j / n, 1.0, z, j % n ? .09 : .07, 1.3, .07, 0, j % n ? wall : dark); // montanti sottili
       for (let j = 0; j < n; j++) { const p0 = x0 + w * j / n + .045, p1 = x0 + w * (j + 1) / n - .045; for (const y of [1.045, 2.27]) B.box((p0 + p1) / 2, y, z, p1 - p0, .025, .06, 0, dark); G.quad([p0, 1.06, z], [p1, 1.06, z], [p1, 2.28, z], [p0, 2.28, z], 0, 0, 1, 1, [1, 1, 1]); } }
     for (const x of at) {
-      const D = leaf[s > 0 ? 1 : 0]; for (const k of [-.33, .33]) { D.box(x + k, F, z, .64, .22, .045, 0, wine); D.box(x + k, 2.2, z, .64, .12, .045, 0, wine); for (const q of [-.295, .295]) D.box(x + k + q, F + .22, z, .05, 1.64, .045, 0, wine); } B.box(x, 2.3, s * (W - .03), 1.5, .16, .08, 0, wine);
+      const D = leaf[s > 0 ? 1 : 0]; for (const k of [-.33, .33]) { D.box(x + k, F, z, .64, .22, .045, 0, wine); D.box(x + k, 2.2, z, .64, .12, .045, 0, wine); for (const q of [-.295, .295]) D.box(x + k + q, F + .22, z, .05, 1.64, .045, 0, wine); } B.box(x, 2.25, s * (W - .03), 1.5, .21, .08, 0, wine);
       for (const k of [-.74, .74]) { tube(x + k, 1.5, s * .84, 2.3, .018); G.quad([x + k, F + .5, s * .84], [x + k, F + .5, s * W], [x + k, 1.95, s * W], [x + k, 1.95, s * .84], 0, 0, 1, 1, [1, 1, 1]); B.box(x + k, F, s * (W + .84) / 2, .03, .5, W - .84, 0, low); } }
     tube(mid, 2.5, s * .4, L, .014, [0, 0, Math.PI / 2]); for (let x = a + .5; x < far; x += .9) { const c = '#2b2f31'; K.add(new THREE.BoxGeometry(.022, .17, .012), c, { at: [x, 2.41, s * .4] }); K.add(new THREE.TorusGeometry(.052, .011, 6, 14), c, { at: [x, 2.275, s * .4] }); }
   }
@@ -125,18 +125,9 @@ let SEAT; function room(len, head, id) {
   g.add(B.mesh(AIR), km, gm, lamps.mesh(LAMP, { cast: false, receive: false })); const leafM = leaf.map(b => { const m = b.mesh(AIR); g.add(m); return m; }); return { g, leaf: leafM };
 }
 
-// Banco di manovra visto dal posto di guida; origine al centro della testa, a terra
+// Posto di guida: solo il punto da cui si guarda. Banco e montanti non ci sono apposta: coprivano la strada.
 export class Cab {
-  constructor(scene) {
-    const g = this.g = new THREE.Group(), B = new Buf(), tr = rgb('#24282b'), pad = rgb('#33393d'), rim = rgb('#4a5257');
-    B.box(.12, .7, 0, .9, .6, 2.1, 0, tr); B.box(.3, 1.3, 0, .6, .05, 2.05, 0, pad); B.box(-.3, 1.2, 0, .42, .08, 1.7, 0, pad);
-    for (const s of [-1, 1]) { const a = [.62, 1.3, s * 1.02], b = [.02, 3.0, s * .93]; const w = .045; for (const k of [1, -1]) B.quad([a[0], a[1], a[2] - w * k], [a[0], a[1], a[2] + w * k], [b[0], b[1], b[2] + w * k], [b[0], b[1], b[2] - w * k], 0, 0, .1, .1, tr); B.box(.3, 1.44, -s * 1.08, 1.5, .1, .07, 0, tr); B.box(-1.05, .9, -s * 1.13, 1.9, .42, .06, 0, tr); B.box(-1.5, .9, -s * 1.13, .14, 2.3, .06, 0, tr); }
-    B.box(-.3, 2.9, 0, .7, .3, 2.1, 0, tr); B.box(.02, 2.84, 0, .1, .1, 1.95, 0, tr);
-    B.box(-.36, 1.28, -.52, .1, .03, .18, 0, rim);
-    const m = B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), { cast: false, receive: false }); g.add(m);
-    // riflesso leggero del parabrezza
-    scene.add(g);
-  }
+  constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); }
   place(path, front) { const p = path.at(front - .9), q = path.at(front - 6), L = Math.hypot(p.e - q.e, p.n - q.n), yp = hump(front - .9), yq = hump(front - 6); this.g.position.set(p.e, yp, -p.n); this.g.rotation.set(0, Math.atan2(p.n - q.n, p.e - q.e), Math.atan2(yp - yq, L), 'YXZ'); }
 }
 
