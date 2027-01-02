@@ -3,6 +3,7 @@ import { Buf, rgb, pairs } from './geo.js';
 import { BRIDGE, hump, groundAt, rnd } from './route.js';
 import { accursio, facadeMeshes, frontOf, majani, terrace, tiled, tileFront, topped, upperFront } from './facades.js';
 import { Face } from './landmarks.js';
+import { arcade, bayOf, lanterns } from './portico.js';
 import { groundTexture, label } from './textures.js';
 
 // Gli intonaci di Bologna: rossi, aranci, ocra, gialli caldi
@@ -27,41 +28,8 @@ function dress(list, route) {
   const near = list.filter(b => b.d < 30 && b.t < 2 && !b.sp && b.h > 120).map(b => { const r = pairs(b.r), e = r.reduce((s, q) => s + q[0], 0) / r.length, n = r.reduce((s, q) => s + q[1], 0) / r.length, l = route.locate(e, n); return { b, s: l.s, k: l.lat > 0 ? 1 : 0 }; }).sort((a, b) => a.s - b.s), last = [[-1, -1], [-1, -1]], used = [-1, -1];
   for (const { b, s, k } of near) { const q = b.k ? (b.t ? [1, 3] : [0, 4]) : [0, 1, 2, 3, 4]; const pick = q.slice().sort((x, y) => rnd(s + x * 7, k) - rnd(s + y * 7, k)).find(x => !last[k].includes(x)) ?? q[0]; b.st = pick; last[k] = [last[k][1], pick]; if (!b.k) { const P = STY[pick].pal; let c = Math.floor(rnd(s, 5) * P.length); if (c + pick * 10 === used[k]) c = (c + 1) % P.length; used[k] = c + pick * 10; b.pc = P[c]; } }
 }
-export const lanterns = [];
+export { lanterns };
 const scaleC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
-
-// Portico: arcata vera davanti, parete di fondo con le vetrine, soffitto in ombra
-export function arcade(B, a, b, y0, top, col, { depth = 3.9, inside = true, stone = false, bays = 0, pier = .42, kind = '', rise: R = 0 } = {}) {
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dn = (b[1] - a[1]) / L, nx = dn, nn = -dx;
-  const n = bays || Math.max(1, Math.round(L / (kind === 'bugnato' ? 4.4 : kind === 'colonne' ? 3.5 : 3.9))), w = L / n, col0 = kind === 'colonne', pw = bays ? pier : Math.min(col0 ? .26 : kind === 'bugnato' ? .55 : .42, w * .14), T = .55, half = w / 2 - pw, rise = R || (bays ? half : kind === 'bugnato' ? .7 : Math.min(half, 1.55)), ys = top - (bays ? .5 : 1) - rise, N = [nx, 0, -nn];
-  const P = (u, y, d = 0) => [a[0] + dx * u - nx * d, y0 + y, -(a[1] + dn * u - nn * d)];
-  const pl = B.plain, pc = kind === 'mattone' ? rgb('#b0664a') : stone ? STONE : col, dark = scaleC(col, .62), SEG = bays ? 12 : 7;
-  for (let k = 0; k < n; k++) {
-    const x = k * w, m = x + w / 2;
-    for (const [u0, u1] of [[x, x + pw], [x + w - pw, x + w]]) pl.quad(P(u0, col0 ? ys : 0), P(u1, 0), P(u1, top), P(u0, top), 0, 0, .1, 1, col0 ? col : pc, N);
-    // capitelli e basi in arenaria
-    for (const [y, h] of [[0, .45], [ys - .28, .28]]) pl.box(...(() => { const q = P(x, 0, T / 2); return [q[0], y0 + y, -q[2]]; })(), pw * 2 + .1, h, T + .1, Math.atan2(dn, dx), STONE, .3);
-    if (col0) { const q = P(x, 0, T / 2), e = [q[0], -q[2]]; pl.cyl(e[0], y0 + .45, e[1], .25, .21, ys - .73, 12, STONE, .3, false); if (k === n - 1) { const z = P(L, 0, T / 2); pl.cyl(z[0], y0, -z[2], .25, .21, ys, 12, STONE, .3, false); } }
-    if (kind === 'bugnato') for (let y = .5; y < ys - .3; y += .42) pl.box(...(() => { const q = P(x, 0, T / 2); return [q[0], y0 + y, -q[2]]; })(), pw * 2 + (bays ? .16 : .07), .36, T + (bays ? .16 : .07), Math.atan2(dn, dx), pc, .3);
-    if (kind === 'mattone') pl.box(...(() => { const q = P(x, 0, T / 2); return [q[0], y0 + ys * .5, -q[2]]; })(), pw * 2 + .05, .16, T + .05, Math.atan2(dn, dx), STONE, .3);
-    if (kind && inside) { // lanterna e trave di ogni campata
-      const q = P(m, 0, 1.9), e = q[0], g = -q[2], y = y0 + top - 1.25; pl.cyl(e, y + .42, g, .012, .012, .8, 4, rgb('#2c2a28'), .2, false); pl.cyl(e, y, g, .1, .15, .34, 6, rgb('#f6e3b4')); pl.cyl(e, y + .34, g, .18, .03, .12, 6, rgb('#2c2a28')); lanterns.push(e, y + .15, -g);
-      const z = P(x, 0, depth / 2); pl.box(z[0], y0 + top - .5, -z[2], .24, .26, depth, Math.atan2(dn, dx), kind === 'muro' || kind === 'mattone' ? rgb('#6b4a34') : scaleC(rgb('#e9ddc4'), .75)); }
-    let pu = m - half, py = ys;
-    for (let s = 1; s <= SEG; s++) {
-      const t = Math.PI * (1 - s / SEG), u = m + Math.cos(t) * half, y = ys + Math.sin(t) * rise;
-      pl.quad(P(pu, py), P(u, y), P(u, top), P(pu, top), 0, 0, .1, .4, col, N);
-      pl.quad(P(u, y), P(pu, py), P(pu, py, T), P(u, y, T), 0, 0, .1, .1, dark);
-      pu = u; py = y;
-    }
-    if (!col0) pl.quad(P(x + pw, 0, T), P(x + pw, 0), P(x + pw, ys), P(x + pw, ys, T), 0, 0, .1, 1, scaleC(pc, .8));
-    if (!col0) pl.quad(P(x + w - pw, 0), P(x + w - pw, 0, T), P(x + w - pw, ys, T), P(x + w - pw, ys), 0, 0, .1, 1, scaleC(pc, .8));
-  }
-  if (!inside) return;
-  const u = Math.max(1, Math.round(L / 4.2)) / 4;
-  (rnd(a[0], 8) < .55 ? B.shopAlt : B.shopOld).quad(P(0, 0, depth), P(L, 0, depth), P(L, top - .25, depth), P(0, top - .25, depth), rnd(a[0]) * 4 | 0, 0, (rnd(a[0]) * 4 | 0) + u, 1, scaleC(col, .8), N);
-  pl.quad(P(0, top - .25, depth), P(L, top - .25, depth), P(L, top - .25, 0), P(0, top - .25, 0), 0, 0, L / 4, 1, scaleC(rgb('#e9ddc4'), .6), [0, -1, 0]);
-}
 
 export function buildCity(...a) { const g = cityParts(...a); let r; do r = g.next(); while (!r.done); return r.value; }
 // un pezzo alla volta, così i tratti nuovi si costruiscono durante la corsa senza scatti
@@ -94,17 +62,17 @@ export function* cityParts(scene, data, route, M) {
       if (nb > 0) { wall(B.plain, 0, L, nb + y0, H, 0, nb / 4, L / 4, H / 4, scaleC(col, .88)); continue; }
       const bays = Math.round(L / bay), U = Math.floor(rnd(ce, i) * 4) / 4;
       if (bays < 1) { wall(B.plain, 0, L, 0, H, 0, 0, L / 4, H / 4); continue; }
-      const port = b.p && b.p[i];
+      const port = b.p && b.p[i], fine = b.d < 24;
       if (b.sp && frontOf(b.sp, B, a, q, H, route, y0)) continue;
       if (gh) {
-        if (port && G) arcade(B, a, q, y0, gh, rgb(G[1]), { bays: Math.max(1, Math.round(L / G[2])), pier: G[3] === 'colonne' ? .3 : G[3] === 'pilastri' ? .5 : G[2] * .11, kind: G[3], stone: G[3] === 'pietra', rise: G[3] === 'pilastri' ? .01 : 0 });
-        else if (port) { arcade(B, a, q, y0, gh, gcol, { stone: S ? S.arc === 'pietra' || S.arc === 'bugnato' : t === 1 || t === 6, kind: S?.arc || '' }); }
+        if (port && G) arcade(B, a, q, y0, gh, rgb(G[1]), { ...bayOf(G, L), kind: G[3], stone: G[3] === 'pietra', fine });
+        else if (port) { arcade(B, a, q, y0, gh, gcol, { stone: S ? S.arc === 'pietra' || S.arc === 'bugnato' : t === 1 || t === 6, kind: S?.arc || '', fine }); }
         else {
           // chi svolta l'angolo trova il portico aperto anche di lato
-          const pr = b.p && b.p[(i + m - 1) % m], nx2 = b.p && b.p[(i + 1) % m], D = 3.9; let s0 = 0, s1 = L;
+          const pr = b.p && b.p[(i + m - 1) % m], nx2 = b.p && b.p[(i + 1) % m], D = 3.9; let s0 = 0, s1 = L; const side = { kind: G ? G[3] : S?.arc || '', stone: G ? G[3] === 'pietra' : S ? S.arc === 'pietra' || S.arc === 'bugnato' : t === 1 || t === 6, fine, ...(G ? { ...bayOf(G, D), bays: 1 } : { bays: 0 }) };
           const A = u => [a[0] + dx * u, a[1] + dn * u];
-          if (pr && L > D + 1) { arcade(B, A(0), A(D), y0, gh, G ? rgb(G[1]) : gcol, { inside: false }); s0 = D; }
-          if (nx2 && L > s0 + D + 1) { arcade(B, A(L - D), A(L), y0, gh, G ? rgb(G[1]) : gcol, { inside: false }); s1 = L - D; }
+          if (pr && L > D + 1) { arcade(B, A(0), A(D), y0, gh, G ? rgb(G[1]) : gcol, { ...side, inside: false }); s0 = D; }
+          if (nx2 && L > s0 + D + 1) { arcade(B, A(L - D), A(L), y0, gh, G ? rgb(G[1]) : gcol, { ...side, inside: false }); s1 = L - D; }
           const k = Math.max(1, Math.round((s1 - s0) / 4.2)) / 4;
           if (near) wall(old ? (rnd(ce, i + 8) < .5 ? B.shopAlt : B.shopOld) : B.shopNew, s0, s1, y0, y0 + gh, U, 0, U + k, 1, gcol); else wall(up, s0, s1, y0, y0 + gh, U, 0, U + (s1 - s0) / bay / 4, .5);
           if (y0 > .1) wall(B.plain, 0, L, 0, y0, 0, 0, L / 4, 1, STONE);
