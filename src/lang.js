@@ -79,6 +79,7 @@ const EN = {
   'Il ponte della via Emilia sul Reno. Riccardo Bacchelli ci ha ambientato Il diavolo al Pontelungo.': 'The Via Emilia bridge over the Reno. Riccardo Bacchelli set his novel Il diavolo al Pontelungo here.',
   'A sinistra. La fabbrica è a Borgo Panigale dal 1935. Dopo la guerra arrivarono i motori, a partire dal Cucciolo.': 'On the left. The factory has been in Borgo Panigale since 1935. Engines came after the war, starting with the Cucciolo.',
   // gli umarell in piazza
+  'In dialetto': 'In dialect', 'In italiano': 'In English',
   'Viene dalla stazione.': 'It’s coming from the station.',
   'Viene dal Nettuno.': 'It’s coming from Neptune.',
   'Andiamo dal Nettuno?': 'Shall we go to Neptune?',
