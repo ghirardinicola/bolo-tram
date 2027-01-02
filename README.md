@@ -88,11 +88,27 @@ insegne, vetrine, portoni, numeri civici, menù e pavimento dei portici sono inv
 Tavolini, vasi, tende e bandiere sono inventati; i tavolini stanno davanti a bar e locali che esistono.
 Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie del singolo palazzo.
 
+## L'umarell
+
+Il terzo personaggio sta fermo in piazza del Nettuno, fra la fontana e i binari, con quattro amici pensionati alle transenne. Non guida:
+guarda passare i tram dai due lati e ascolta i commenti in bolognese, con la traduzione nella lingua scelta. Trascinando ci si
+volta fino al Nettuno, un tocco manda avanti il discorso. Codice in `src/umarell.js`; per aprirlo direttamente, `?umarell`.
+
+- **Fatti veri**: servizio a cavalli dal 2 ottobre 1880, dalla stazione a piazza del Nettuno; servizio elettrico dall'11 febbraio 1904, con
+  vetture verdi; ultima corsa il 3 novembre 1963, linea 13 per San Ruffillo, con il sindaco Dozza; binari in parte tolti e in parte
+  coperti d'asfalto. Fonti: [Biblioteca Salaborsa](https://www.bibliotecasalaborsa.it/bolognaonline/events/lultimo_tram),
+  [il Resto del Carlino](https://www.ilrestodelcarlino.it/bologna/cronaca/2013/11/05/977008-addio-tram-50-anni-fa.shtml),
+  [Wikipedia](https://it.wikipedia.org/wiki/Rete_tranviaria_di_Bologna_(1880-1963)).
+- **Dialetto**: frasi scritte per il gioco, con grafia e parole prese dai testi del [Sito Bolognese](https://www.bulgnais.com/). Nessun
+  madrelingua le ha ancora rilette.
+- **Inventati**: gli umarell, i loro ricordi e le transenne.
+
 ## Struttura
 
 - `src/main.js` ciclo di gioco, camera, comandi, punteggio
 - `src/tram.js` modello del tram, posto di guida, dinamica di marcia
 - `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi dalle foto · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
+- `src/umarell.js` la vista dell'umarell: figure, battute, passaggio dei tram
 - `src/rich.js` dettagli della strada, che si possono spegnere · `src/richtex.js` i loro disegni
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
 - `facades/` facciate dalle foto · `data/` dati già pronti · `tools/` script Python che li rigenerano
