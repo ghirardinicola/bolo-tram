@@ -82,7 +82,7 @@ const EN = {
   'A Bologna i tram c’erano già!': 'Bologna had trams before!',
   'Ma sì! Nel 1880, con i cavalli.': 'Of course! In 1880, pulled by horses.',
   'Andavano dalla stazione al Nettuno. Proprio qui!': 'They ran from the station to Neptune. Right here!',
-  'Con i T-Days qui passavano solo i taxi.': 'On T-Days only taxis came through here.',
+  'Con i T-Days qui si andava solo a piedi.': 'On T-Days you could only walk here.',
   'Ma prima c’erano le macchine. E che fumo!': 'But before that it was all cars. And the fumes!',
   'E prima ancora c’erano i tram, su e giù per via Indipendenza.': 'And before that there were trams, up and down Via Indipendenza.',
   'Me li ricordo anch’io: ero un bambino.': 'I remember them too: I was a little boy.',

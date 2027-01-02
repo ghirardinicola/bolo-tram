@@ -10,7 +10,7 @@ import { LENGTH } from './tram.js';
 const TALK = { // discorsi fra un tram e l'altro: girano in ordine, così la storia si sente tutta
   storia: [
     [[1, 'A Bulåggna i tranvâi ai êren bèle!', 'A Bologna i tram c’erano già!'], [0, 'Mo sé! Dal 1880, coi cavâl.', 'Ma sì! Nel 1880, con i cavalli.'], [1, 'I andèven dala Staziån al Żigànt. Pròpi qué!', 'Andavano dalla stazione al Nettuno. Proprio qui!']],
-    [[0, 'Coi T-Days qué ai pasèva såul di taxi.', 'Con i T-Days qui passavano solo i taxi.'],
+    [[0, 'Coi T-Days qué as andèva såul a pî.', 'Con i T-Days qui si andava solo a piedi.'],
       [1, 'Mo prémma ai êren äl mâchin. E che fómm!', 'Ma prima c’erano le macchine. E che fumo!'],
       [2, 'E prémma anc ai êren i tranvâi, só e żå par Galîra Nôva.', 'E prima ancora c’erano i tram, su e giù per via Indipendenza.'],
       [0, 'A m i arcôrd anca mé: ai êra un cínno.', 'Me li ricordo anch’io: ero un bambino.'],
