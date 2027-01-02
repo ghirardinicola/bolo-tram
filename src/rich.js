@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Buf, rgb } from './geo.js';
 import { groundAt, rnd } from './route.js';
 import { Face } from './landmarks.js';
+import { bayOf, spans } from './portico.js';
 import { uniforms } from './textures.js';
 import { CATS, TONE, catOf, clean, interiors, signFonts, Signs, paving, terrazzo, fades } from './richtex.js';
 
@@ -177,8 +178,8 @@ export class Rich {
       this.blade(S, P, o, t, X, y0 + (A ? 3.5 : hh + .25), A ? .28 : .35, t.w, t.h);
     }
   }
-  // stesse campate di arcade() in city.js
-  arcs(f) { const G = f.b.g; if (G) { const n = Math.max(1, Math.round(f.L / G[2])), w = f.L / n, pier = G[3] === 'colonne' ? .3 : G[3] === 'pilastri' ? .5 : G[2] * .11, half = w / 2 - pier, rise = G[3] === 'pilastri' ? .01 : half; return { n, w, half, rise, top: f.y - .5 }; } const k = f.kind, n = Math.max(1, Math.round(f.L / (k === 'bugnato' ? 4.4 : k === 'colonne' ? 3.5 : 3.9))), w = f.L / n, pw = Math.min(k === 'colonne' ? .26 : k === 'bugnato' ? .55 : .42, w * .14), rise = k === 'bugnato' ? .7 : Math.min(w / 2 - pw, 1.55); return { n, w, half: w / 2 - pw, rise, top: f.y - 1 }; }
+  // stesse campate di arcade()
+  arcs(f) { const G = f.b.g, o = spans(f.L, G ? { ...bayOf(G, f.L), kind: G[3] } : { kind: f.kind }); return { ...o, top: f.y - o.drop }; }
   awning({ P }, g, a, b, y, y0, col, striped) {
     const n = Math.max(3, Math.round((b - a) / .5)), D = 1.25, h = .62, v = .24; for (let k = 0; k < n; k++) { const x0 = a + (b - a) * k / n, x1 = a + (b - a) * (k + 1) / n, c = striped && k % 2 ? rgb('#f1e9d8') : col; P.quad(g.p(x0, y - h, D), g.p(x1, y - h, D), g.p(x1, y, .3), g.p(x0, y, .3), 0, 0, .1, .1, c); P.quad(g.p(x1, y - h, D), g.p(x0, y - h, D), g.p(x0, y, .3), g.p(x1, y, .3), 0, 0, .1, .1, mul(c, .5)); P.quad(g.p(x0, y - h - v, D), g.p(x1, y - h - v, D), g.p(x1, y - h, D), g.p(x0, y - h, D), 0, 0, .1, .1, c); P.quad(g.p(x1, y - h - v, D), g.p(x0, y - h - v, D), g.p(x0, y - h, D), g.p(x1, y - h, D), 0, 0, .1, .1, mul(c, .6)); }
     for (const x of [a + .05, b - .05]) { const A = g.p(x, y - h, D - .03), B = g.p(x, y - h - .1, .3), C = [0, .04, 0]; P.quad(B, A, A.map((v, i) => v + C[i]), B.map((v, i) => v + C[i]), 0, 0, .1, .1, IRON); P.quad(A, B, B.map((v, i) => v + C[i]), A.map((v, i) => v + C[i]), 0, 0, .1, .1, IRON); }
