@@ -189,7 +189,7 @@ function hud(dt) {
 }
 
 // ------------------------------------------------------------ camera
-const pane = { x: 0, w: innerWidth }; let lift = 0, seat = 'sx', deskH = 212; // il banco copre il fondo dello schermo: l'orizzonte sale della metà
+const pane = { x: 0, w: innerWidth }; let lift = 0, seat = 'sx', deskH = 212; // i comandi stanno in fondo allo schermo: l’orizzonte sale un po’
 const V = (e, y, n) => new THREE.Vector3(e, y, -n);
 const TITLE = { p: V(15, 1.75, 24), t: V(6, 9, -40) }, FLY = [[0, V(8, 3, 98), V(5, 5, 0)], [4.5, V(6.5, 3.6, 46), V(5, 6.4, -4)], [9, V(-3, 2.6, 12), V(7, 7.4, -12)], [16, V(-9, 3.4, -24), V(34, 17, -112)], [24, V(18, 9, -50), V(46, 22, -112)], [34, V(64, 7, -62), V(-4, 14, -38)], [44, V(30, 3, -44), V(4, 8, -4)], [54, V(17, 1.9, 20), V(5, 8, -12)]];
 function camPath(t) { t = Math.min(t, 53.9); let i = 0; while (FLY[i + 1][0] < t) i++; const a = FLY[i], b = FLY[i + 1], k = (t - a[0]) / (b[0] - a[0]), f = k * k * (3 - 2 * k); camera.position.lerpVectors(a[1], b[1], f); camera.lookAt(new THREE.Vector3().lerpVectors(a[2], b[2], f)); }

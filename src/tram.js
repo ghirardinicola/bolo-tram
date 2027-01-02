@@ -125,18 +125,9 @@ let SEAT; function room(len, head, id) {
   g.add(B.mesh(AIR), km, gm, lamps.mesh(LAMP, { cast: false, receive: false })); const leafM = leaf.map(b => { const m = b.mesh(AIR); g.add(m); return m; }); return { g, leaf: leafM };
 }
 
-// Banco di manovra visto dal posto di guida; origine al centro della testa, a terra
+// Posto di guida: solo il punto da cui si guarda. Banco e montanti non ci sono apposta: coprivano la strada.
 export class Cab {
-  constructor(scene) {
-    const g = this.g = new THREE.Group(), B = new Buf(), tr = rgb('#24282b'), pad = rgb('#33393d'), rim = rgb('#4a5257');
-    B.box(.12, .7, 0, .9, .6, 2.1, 0, tr); B.box(.3, 1.3, 0, .6, .05, 2.05, 0, pad); B.box(-.3, 1.2, 0, .42, .08, 1.7, 0, pad);
-    for (const s of [-1, 1]) { const a = [.62, 1.3, s * 1.02], b = [.02, 3.0, s * .93]; const w = .045; for (const k of [1, -1]) B.quad([a[0], a[1], a[2] - w * k], [a[0], a[1], a[2] + w * k], [b[0], b[1], b[2] + w * k], [b[0], b[1], b[2] - w * k], 0, 0, .1, .1, tr); B.box(.3, 1.44, -s * 1.08, 1.5, .1, .07, 0, tr); B.box(-1.05, .9, -s * 1.13, 1.9, .42, .06, 0, tr); B.box(-1.5, .9, -s * 1.13, .14, 2.3, .06, 0, tr); }
-    B.box(-.3, 2.9, 0, .7, .3, 2.1, 0, tr); B.box(.02, 2.84, 0, .1, .1, 1.95, 0, tr);
-    B.box(-.36, 1.28, -.52, .1, .03, .18, 0, rim);
-    const m = B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), { cast: false, receive: false }); g.add(m);
-    // riflesso leggero del parabrezza
-    scene.add(g);
-  }
+  constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); }
   place(path, front) { const p = path.at(front - .9), q = path.at(front - 6), L = Math.hypot(p.e - q.e, p.n - q.n), yp = hump(front - .9), yq = hump(front - 6); this.g.position.set(p.e, yp, -p.n); this.g.rotation.set(0, Math.atan2(p.n - q.n, p.e - q.e), Math.atan2(yp - yq, L), 'YXZ'); }
 }
 

@@ -1,6 +1,6 @@
 # BoloTram
 
-Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida dalla cabina lungo via dell'Indipendenza e via Ugo Bassi,
+Simulatore di guida del tram di Bologna, in 3D nel browser. Si guida lungo via dell'Indipendenza e via Ugo Bassi,
 passando davanti al Nettuno.
 
 Il resto della Linea Rossa, da Fiera Michelino a Emilio Lepido (12 km e 24 fermate), è nel codice ma non nel gioco pubblico:
@@ -88,7 +88,7 @@ Le facciate degli edifici comuni quindi somigliano a Bologna ma non sono copie d
 ## Struttura
 
 - `src/main.js` ciclo di gioco, camera, comandi, punteggio
-- `src/tram.js` modello del tram, cabina, dinamica di marcia
+- `src/tram.js` modello del tram, posto di guida, dinamica di marcia
 - `src/city.js` edifici, portici, suolo, binari · `src/facades.js` palazzi dalle foto · `src/landmarks.js` monumenti · `src/street.js` fermate, alberi, auto, cielo · `src/people.js` passanti · `src/line.js` tratti fuori dal centro, caricati durante la corsa · `src/life.js` tavolini, vasi, tende
 - `src/rich.js` dettagli della strada, che si possono spegnere · `src/richtex.js` i loro disegni
 - `src/textures.js` facciate e pavimentazioni disegnate al volo · `src/audio.js` suoni
