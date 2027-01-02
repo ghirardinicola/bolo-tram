@@ -60,7 +60,7 @@ export class Sipario {
     if (Math.floor(t * 2) % 2 !== 1 || this.hover >= 0) this.text(T('SCEGLI CHI SEI'), W / 2, y, 8, '#fff');
     ['autista', 'passeggero', 'umarell'].forEach((n, i) => { const x = this.at(i), s = sprite(n), soon = i === 2, on = this.hover === i, jump = on && !soon ? Math.round(Math.abs(Math.sin(t * 7)) * 4) : Math.round(Math.sin(t * 3 + i) * .6), h = 52 * 1.25;
       g.fillStyle = 'rgba(40,20,10,.35)'; g.fillRect(x - 13, floor + 2, 26, 3); g.globalAlpha = soon ? .55 : 1; g.drawImage(s, x - 19, floor + 4 - h - jump, 37.5, h); g.globalAlpha = 1;
-      this.text(T(n.toUpperCase()), x, floor + 11, 6, soon ? '#c9b9a0' : on ? '#ffd34d' : '#fff'); if (soon) { this.text('TO BE', x, floor + 21, 5, '#ffd34d'); this.text('CONTINUED…', x, floor + 28, 5, '#ffd34d'); } });
+      this.text(T(n.toUpperCase()), x, floor + 11, 6, soon ? '#c9b9a0' : on ? '#ffd34d' : '#fff'); if (i === 1) this.text(T('IN SVILUPPO'), x, floor + 21, 5, '#ffd34d'); if (soon) { this.text('TO BE', x, floor + 21, 5, '#ffd34d'); this.text('CONTINUED…', x, floor + 28, 5, '#ffd34d'); } });
   }
   draw() {
     const { g, W, H, open, t } = this; g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); if (this.stage) this.scene();
